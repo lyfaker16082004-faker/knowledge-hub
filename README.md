@@ -1,39 +1,4 @@
 # Kiến Trúc dự án(Architechture)
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kiến trúc hệ thống - Knowledge Hub</title>
-  <style>
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      display: flex;
-      justify-content: center;
-    }
-    .diagram-wrapper {
-      width: 100%;
-      max-width: 1400px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-      overflow-x: auto;
-    }
-    .mermaid {
-      display: flex;
-      justify-content: center;
-    }
-  </style>
-</head>
-<body>
-  <div class="diagram-wrapper">
-    <pre class="mermaid">
 flowchart LR
     subgraph CLIENT["Client"]
         U["Người dùng / Admin<br/>Trình duyệt"]
@@ -71,19 +36,6 @@ flowchart LR
     STO --> FS
     SVC -.->|REST dự kiến| AI
     AI -.->|đọc lịch sử view/download| DB
-    </pre>
-  </div>
-
-  <script type="module">
-    import mermaid from "[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs)";
-    mermaid.initialize({
-      startOnLoad: true,
-      theme: "default",
-      securityLevel: "loose"
-    });
-  </script>
-</body>
-</html>
 # Knowledge Hub
 
 Ứng dụng chia sẻ tri thức và tài liệu học tập, xây dựng bằng **Spring Boot, React, TypeScript và MySQL**. Giao diện tiếng Việt, hỗ trợ desktop và mobile.
