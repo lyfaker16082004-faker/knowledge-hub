@@ -1,42 +1,42 @@
 # Kiến Trúc dự án(Architechture)
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph CLIENT["Client"]
         U["Người dùng / Admin\nTrình duyệt"]
     end
 
-    subgraph FE["Frontend - React 19 + TypeScript + Vite :5173"]
-        UI["Pages và Components\nfeatures/*"]
-        HC["http-client.ts\nJWT trong sessionStorage"]
+    subgraph FE["Frontend - React 19 + TS + Vite :5173"]
+        UI["Pages & Components\nfeatures/*"]
+        HC["http-client.ts\nJWT (sessionStorage)"]
         UI --> HC
     end
 
     subgraph BE["Backend - Spring Boot 4 - Java 17 :8080"]
         SEC["Spring Security\nJwtAuthenticationFilter"]
-        CTRL["Controllers\nauth, user, document, post, comment, organization, admin"]
-        SVC["Services\nAuth, Profile, Document, Post, Comment, Organization, Moderation"]
-        REPO["Repositories\nSpring Data JPA / Hibernate"]
+        CTRL["Controllers\nauth, user, doc, post,\ncomment, org, admin"]
+        SVC["Services\nAuth, Profile, Doc, Post,\nComment, Org, Moderation"]
+        REPO["Repositories\nJPA / Hibernate"]
         FLY["Flyway migrations"]
-        STO["Storage services\nPrivateDocumentStorage, AvatarStorage, PostImageStorage"]
+        STO["Storage Services\nDocument, Avatar, PostImage"]
         SEC --> CTRL --> SVC
         SVC --> REPO
         SVC --> STO
     end
 
     subgraph DATA["Lưu trữ"]
-        DB[("MySQL 8\nknowledge_hub - utf8mb4")]
-        FS[("backend/storage\ndocuments, avatars, post-images")]
+        DB[("MySQL 8\nknowledge_hub\nutf8mb4")]
+        FS[("backend/storage\ndocs, avatars, images")]
     end
 
     AI["Python AI Service\nTF-IDF, Cosine, CF\nSprint 4-5 dự kiến"]
 
     U -->|HTTP| UI
-    HC -->|"REST /api/* + Bearer JWT qua Vite proxy"| SEC
+    HC -->|"REST /api/* + JWT\n(Vite proxy)"| SEC
     REPO -->|JDBC| DB
     FLY -->|migrate| DB
     STO --> FS
     SVC -.->|REST dự kiến| AI
-    AI -.->|đọc lịch sử view/download| DB
+    AI -.->|Đọc view/download| DB
 ```
 # Knowledge Hub
 
