@@ -1,41 +1,43 @@
 # Kiến Trúc dự án(Architechture)
+```mermaid
 flowchart LR
     subgraph CLIENT["Client"]
-        U["Người dùng / Admin<br/>Trình duyệt"]
+        U["Người dùng / Admin\nTrình duyệt"]
     end
 
     subgraph FE["Frontend - React 19 + TypeScript + Vite :5173"]
-        UI["Pages và Components<br/>features/*"]
-        HC["http-client.ts<br/>JWT trong sessionStorage"]
+        UI["Pages và Components\nfeatures/*"]
+        HC["http-client.ts\nJWT trong sessionStorage"]
         UI --> HC
     end
 
     subgraph BE["Backend - Spring Boot 4 - Java 17 :8080"]
-        SEC["Spring Security<br/>JwtAuthenticationFilter"]
-        CTRL["Controllers<br/>auth, user, document, post,<br/>comment, organization, admin"]
-        SVC["Services<br/>Auth, Profile, Document, Post,<br/>Comment, Organization, Moderation"]
-        REPO["Repositories<br/>Spring Data JPA / Hibernate"]
+        SEC["Spring Security\nJwtAuthenticationFilter"]
+        CTRL["Controllers\nauth, user, document, post, comment, organization, admin"]
+        SVC["Services\nAuth, Profile, Document, Post, Comment, Organization, Moderation"]
+        REPO["Repositories\nSpring Data JPA / Hibernate"]
         FLY["Flyway migrations"]
-        STO["Storage services<br/>PrivateDocumentStorage<br/>AvatarStorage, PostImageStorage"]
+        STO["Storage services\nPrivateDocumentStorage, AvatarStorage, PostImageStorage"]
         SEC --> CTRL --> SVC
         SVC --> REPO
         SVC --> STO
     end
 
     subgraph DATA["Lưu trữ"]
-        DB[("MySQL 8<br/>knowledge_hub - utf8mb4")]
-        FS[("backend/storage<br/>documents, avatars, post-images")]
+        DB[("MySQL 8\nknowledge_hub - utf8mb4")]
+        FS[("backend/storage\ndocuments, avatars, post-images")]
     end
 
-    AI["Python AI Service<br/>TF-IDF, Cosine, CF<br/>Sprint 4-5 dự kiến"]
+    AI["Python AI Service\nTF-IDF, Cosine, CF\nSprint 4-5 dự kiến"]
 
     U -->|HTTP| UI
-    HC -->|"REST /api/* + Bearer JWT<br/>qua Vite proxy"| SEC
+    HC -->|"REST /api/* + Bearer JWT qua Vite proxy"| SEC
     REPO -->|JDBC| DB
     FLY -->|migrate| DB
     STO --> FS
     SVC -.->|REST dự kiến| AI
     AI -.->|đọc lịch sử view/download| DB
+```
 # Knowledge Hub
 
 Ứng dụng chia sẻ tri thức và tài liệu học tập, xây dựng bằng **Spring Boot, React, TypeScript và MySQL**. Giao diện tiếng Việt, hỗ trợ desktop và mobile.
