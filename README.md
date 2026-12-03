@@ -1,3 +1,89 @@
+# Kiến Trúc dự án(Architechture)
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiến trúc hệ thống - Knowledge Hub</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+    }
+    .diagram-wrapper {
+      width: 100%;
+      max-width: 1400px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      overflow-x: auto;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="diagram-wrapper">
+    <pre class="mermaid">
+flowchart LR
+    subgraph CLIENT["Client"]
+        U["Người dùng / Admin<br/>Trình duyệt"]
+    end
+
+    subgraph FE["Frontend - React 19 + TypeScript + Vite :5173"]
+        UI["Pages và Components<br/>features/*"]
+        HC["http-client.ts<br/>JWT trong sessionStorage"]
+        UI --> HC
+    end
+
+    subgraph BE["Backend - Spring Boot 4 - Java 17 :8080"]
+        SEC["Spring Security<br/>JwtAuthenticationFilter"]
+        CTRL["Controllers<br/>auth, user, document, post,<br/>comment, organization, admin"]
+        SVC["Services<br/>Auth, Profile, Document, Post,<br/>Comment, Organization, Moderation"]
+        REPO["Repositories<br/>Spring Data JPA / Hibernate"]
+        FLY["Flyway migrations"]
+        STO["Storage services<br/>PrivateDocumentStorage<br/>AvatarStorage, PostImageStorage"]
+        SEC --> CTRL --> SVC
+        SVC --> REPO
+        SVC --> STO
+    end
+
+    subgraph DATA["Lưu trữ"]
+        DB[("MySQL 8<br/>knowledge_hub - utf8mb4")]
+        FS[("backend/storage<br/>documents, avatars, post-images")]
+    end
+
+    AI["Python AI Service<br/>TF-IDF, Cosine, CF<br/>Sprint 4-5 dự kiến"]
+
+    U -->|HTTP| UI
+    HC -->|"REST /api/* + Bearer JWT<br/>qua Vite proxy"| SEC
+    REPO -->|JDBC| DB
+    FLY -->|migrate| DB
+    STO --> FS
+    SVC -.->|REST dự kiến| AI
+    AI -.->|đọc lịch sử view/download| DB
+    </pre>
+  </div>
+
+  <script type="module">
+    import mermaid from "[https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs](https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs)";
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "default",
+      securityLevel: "loose"
+    });
+  </script>
+</body>
+</html>
 # Knowledge Hub
 
 Ứng dụng chia sẻ tri thức và tài liệu học tập, xây dựng bằng **Spring Boot, React, TypeScript và MySQL**. Giao diện tiếng Việt, hỗ trợ desktop và mobile.
