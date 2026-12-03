@@ -1,6 +1,6 @@
 # Kiến Trúc dự án(Architechture)
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph CLIENT["Client"]
         U["Người dùng / Admin\nTrình duyệt"]
     end
