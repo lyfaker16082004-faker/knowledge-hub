@@ -5,13 +5,12 @@ import { DocumentGrid, RemoteState, Pagination } from '../components/LibraryUI';
 import Icon from '../../../shared/components/ui/Icon';
 import InstitutionPicker from '../../organizations/InstitutionPicker';
 import type { Account } from '../../auth/types';
-import '../../../styles/library-page.css';
 
 /*
  * Trang Thư viện tài liệu (#documents).
  * - Ô tìm kiếm
  * - Thanh chủ đề (cuộn ngang) + bảng "Tất cả chủ đề"
- * - Bộ lọc: trường/khoa, môn học, nhãn, miễn phí/có phí
+ * - Bộ lọc: trường/khoa, môn học, nhãn, miễn phí/Pro
  * - Sắp xếp, danh sách kết quả và phân trang
  */
 
@@ -27,7 +26,7 @@ const SORT_OPTIONS: [string, string][] = [
 const ACCESS_OPTIONS: [string, string][] = [
   ['', 'Tất cả'],
   ['FREE', 'Miễn phí'],
-  ['PAID', 'Có phí'],
+  ['PRO', 'Pro'],
 ];
 
 type ActiveFilter = { key: string; label: string; clear: () => void };
@@ -385,7 +384,7 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
     activeFilters.push({ key: 'tag', label: `#${tag}`, clear: clearTag });
   }
   if (access) {
-    activeFilters.push({ key: 'access', label: access === 'FREE' ? 'Miễn phí' : 'Có phí', clear: () => changeAccess('') });
+    activeFilters.push({ key: 'access', label: access === 'FREE' ? 'Miễn phí' : 'Pro', clear: () => changeAccess('') });
   }
   if (institution) {
     const label = faculty ? 'Trường & khoa đã chọn' : 'Trường đã chọn';

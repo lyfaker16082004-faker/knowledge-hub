@@ -1,0 +1,47 @@
+/*
+ * CHẾ ĐỘ TỐI - phần chỉnh tay (nạp sau theme/dark.css nên được ưu tiên hơn).
+ * Màu chủ đạo, nền trang và các chỗ mà phần tự đổi màu chưa đẹp.
+ */
+
+html[data-theme="dark"] { color-scheme: dark; }
+
+/* ----- Màu chủ đạo: tím sáng hơn để đọc được trên nền tối ----- */
+:root[data-theme="dark"],
+:root[data-theme="dark"] .public-app,
+:root[data-theme="dark"] .admin-shell,
+:root[data-theme="dark"] .cf-page,
+:root[data-theme="dark"] .cf-detail,
+:root[data-theme="dark"] .cf-editor,
+:root[data-theme="dark"] .lib-page {
+  --brand: #6f6cf0;
+  --brand-strong: #b3b1ff;
+  --brand-ring: #6f6cf055;
+  --primary-dark: #b3b1ff;
+  --adm-brand: #6f6cf0;
+  --adm-brand-strong: #b3b1ff;
+  --cf-brand: #6f6cf0;
+  --cf-brand-strong: #b3b1ff;
+  --lib-brand: #6f6cf0;
+  --lib-brand-strong: #b3b1ff;
+}
+
+:root[data-theme="dark"] .public-app.rail-app { --rail-navy: #b3b1ff; }
+
+/* Những chỗ dùng màu "đậm" làm nền (chữ trắng) -> giữ tím đậm */
+:root[data-theme="dark"] .rail-logo,
+:root[data-theme="dark"] .adm-brand > span { background-image: linear-gradient(145deg, #4b47d6, #2f2cb8); }
+
+:root[data-theme="dark"] .rail-plus { background-color: #4b47d6; color: #fff; box-shadow: 0 0 0 4px #2b2a5c, 0 8px 18px #00000066; }
+
+:root[data-theme="dark"] .rail-plus:hover { background-color: #5d5ae6; }
+
+:root[data-theme="dark"] .public-app .public-cta { background-image: linear-gradient(120deg, #2a2780, #3d39c9); }
+
+:root[data-theme="dark"] .home-search button:hover,
+:root[data-theme="dark"] .public-app .button.primary:hover:not(:disabled),
+:root[data-theme="dark"] .auth-route .button.primary:hover:not(:disabled),
+:root[data-theme="dark"] .admin-shell .button.primary:hover:not(:disabled) { background-color: #5d5ae6; }
+
+/* Chữ ghi chú trong form tải tài liệu hơi tối -> làm sáng lên */
+:root[data-theme="dark"] .upload-dropzone p,
+:root[data-theme="dark"] .upload-publish-note p { color: #a3acc4; }

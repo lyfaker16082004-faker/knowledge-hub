@@ -37,14 +37,13 @@ public class CommentServiceImpl implements CommentService {
     /** Lấy bình luận kèm tác giả, tổng điểm và bình chọn của người xem (tham số: id người xem, id bài). */
     private static final String COMMENT_QUERY = """
             SELECT c.id, c.parent_id, c.content, c.status, c.created_at, c.edited_at,
-                   u.id AS author_id, u.username, pr.display_name, pr.avatar_url,
+                   u.id AS author_id, u.username, u.display_name, u.avatar_url,
                    (SELECT COALESCE(SUM(cl.vote_value), 0) FROM comment_likes cl
                     WHERE cl.comment_id = c.id) AS score,
                    (SELECT COALESCE(MAX(cl.vote_value), 0) FROM comment_likes cl
                     WHERE cl.comment_id = c.id AND cl.user_id = ?) AS my_vote
             FROM comments c
             JOIN users u ON u.id = c.author_id
-            LEFT JOIN user_profiles pr ON pr.user_id = u.id
             WHERE c.post_id = ? AND c.status IN ('VISIBLE', 'HIDDEN', 'DELETED')
             ORDER BY c.created_at, c.id
             """;

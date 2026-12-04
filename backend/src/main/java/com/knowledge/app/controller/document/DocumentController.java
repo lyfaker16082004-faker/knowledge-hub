@@ -64,9 +64,6 @@ public class DocumentController {
     public record BookmarkRequest(@NotNull Boolean saved) {
     }
 
-    public record GrantRequest(@NotNull @Positive Long userId) {
-    }
-
     // =========================================================
     // DANH SÁCH / CHI TIẾT
     // =========================================================
@@ -76,7 +73,7 @@ public class DocumentController {
     public ApiResponse<PageResponse<DocumentSummary>> list(
             @RequestParam(defaultValue = "") @Size(max = 150) String q,
             @RequestParam(required = false) Long category,
-            @RequestParam(defaultValue = "") @Pattern(regexp = "|FREE|PAID") String access,
+            @RequestParam(defaultValue = "") @Pattern(regexp = "|FREE|PRO") String access,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "9") @Min(1) @Max(30) int size,
             @RequestParam(defaultValue = "newest") @Pattern(regexp = "newest|title|featured|popular") String sort,
@@ -108,14 +105,6 @@ public class DocumentController {
     public ApiResponse<DocumentDetail> detail(@PathVariable Long id,
             @AuthenticationPrincipal AccountPrincipal principal) {
         return ApiResponse.ok(documentService.detail(id, AccountPrincipal.idOf(principal)));
-    }
-
-    /** GET /api/documents/{id}/related - Tài liệu liên quan (mặc định 4 tài liệu). */
-    @GetMapping("/api/documents/{id}/related")
-    public ApiResponse<List<DocumentSummary>> related(@PathVariable Long id,
-            @RequestParam(defaultValue = "4") @Min(1) @Max(12) int limit,
-            @AuthenticationPrincipal AccountPrincipal principal) {
-        return ApiResponse.ok(documentService.related(id, AccountPrincipal.idOf(principal), limit));
     }
 
     // =========================================================
@@ -219,18 +208,9 @@ public class DocumentController {
         return ApiResponse.ok(null);
     }
 
-    /** POST /api/admin/documents/{id}/access - Admin cấp quyền đọc tài liệu có phí cho người dùng. */
-    @PostMapping("/api/admin/documents/{id}/access")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<Void> grant(@PathVariable Long id, @Valid @RequestBody GrantRequest request) {
-        documentService.grant(id, request.userId());
-        return ApiResponse.ok(null);
-    }
-
     // =========================================================
     // HÀM HỖ TRỢ
     // =========================================================
-
 
     /**
      * Trả file về trình duyệt kèm các header bảo mật:

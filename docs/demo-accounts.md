@@ -42,7 +42,7 @@ Tạo bằng `scripts/create-demo-admin.sql` (chạy lại sẽ đặt lại m�
 - Câu trả lời, trả lời lồng nhau, bình chọn Hữu ích / Không hữu ích, lượt thích và lượt lưu
 - 29 tài liệu ở đủ các lĩnh vực: Java, CSDL, CTDL & GT, Python, Frontend, Mạng máy tính, An toàn thông tin,
   Trí tuệ nhân tạo, Hệ điều hành, Công nghệ phần mềm, Toán rời rạc, Điện toán đám mây, Thương mại điện tử,
-  Kỹ năng học tập, Tiếng Anh chuyên ngành. 2 tài liệu có phí.
+  Kỹ năng học tập, Tiếng Anh chuyên ngành. 2 tài liệu Pro (chỉ tài khoản Pro tải được).
 - Tài liệu của thành viên được `quantri` duyệt tự động (cần tạo tài khoản `quantri` trước khi chạy script)
 
 ## Chạy lại

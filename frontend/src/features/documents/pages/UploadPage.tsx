@@ -103,7 +103,6 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
       categoryId: Number(fields.get('categoryId')),
       level: fields.get('level'),
       accessType: access,
-      price: access === 'FREE' ? 0 : Number(fields.get('price')),
       institutionId: institution ? Number(institution) : null,
       facultyId: faculty ? Number(faculty) : null,
       subjectId: fields.get('subjectId') ? Number(fields.get('subjectId')) : null,
@@ -357,30 +356,12 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                   Loại tài liệu
                   <select value={access} onChange={(event) => setAccess(event.target.value)}>
                     <option value="FREE">Miễn phí</option>
-                    <option value="PAID">Có phí</option>
+                    <option value="PRO">Pro (chỉ tài khoản Pro tải được)</option>
                   </select>
                 </label>
 
-                {access === 'PAID' ? (
-                  <>
-                    <label className="field">
-                      Giá (VNĐ)
-                      <input
-                        type="number"
-                        name="price"
-                        defaultValue={existing?.price}
-                        required
-                        min={1}
-                        max={9999999999}
-                        step={1}
-                        placeholder="Nhập giá tài liệu"
-                      />
-                    </label>
-                    <p className="paid-note">
-                      Chưa có thanh toán trực tuyến. Người đọc cần được quản trị viên cấp quyền trước khi tải tài liệu
-                      có phí.
-                    </p>
-                  </>
+                {access === 'PRO' ? (
+                  <p className="paid-note">Chỉ tài khoản Pro mới tải được. Mọi người vẫn xem thử được vài trang đầu.</p>
                 ) : (
                   <p className="muted small">Thành viên đăng nhập có thể tải tài liệu miễn phí của bạn.</p>
                 )}

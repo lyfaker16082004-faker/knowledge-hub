@@ -1,7 +1,6 @@
 package com.knowledge.app.service.impl.document;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -34,7 +33,6 @@ import com.knowledge.app.model.dto.response.document.ManagedDocument;
 import com.knowledge.app.model.dto.response.user.OrganizationInfo;
 import com.knowledge.app.model.entity.Category;
 import com.knowledge.app.model.entity.Document;
-import com.knowledge.app.model.entity.DocumentAccess;
 import com.knowledge.app.model.entity.DocumentBookmark;
 import com.knowledge.app.model.entity.DocumentDownload;
 import com.knowledge.app.model.entity.DocumentFile;
@@ -49,7 +47,6 @@ import com.knowledge.app.model.enums.RoleName;
 import com.knowledge.app.model.enums.UserStatus;
 import com.knowledge.app.model.mapper.DocumentMapper;
 import com.knowledge.app.repository.CategoryRepository;
-import com.knowledge.app.repository.DocumentAccessRepository;
 import com.knowledge.app.repository.DocumentBookmarkRepository;
 import com.knowledge.app.repository.DocumentDownloadRepository;
 import com.knowledge.app.repository.DocumentFileRepository;
@@ -88,7 +85,6 @@ public class DocumentServiceImpl implements DocumentService {
 
     private final DocumentRepository documentRepository;
     private final DocumentFileRepository documentFileRepository;
-    private final DocumentAccessRepository documentAccessRepository;
     private final DocumentDownloadRepository documentDownloadRepository;
     private final DocumentBookmarkRepository documentBookmarkRepository;
     private final UserRepository userRepository;
@@ -99,15 +95,14 @@ public class DocumentServiceImpl implements DocumentService {
 
     private final OrganizationService organizationService;
     private final ProfileService profileService;
-    private final PrivateDocumentStorage documentStorage;   // Lưu / đọc file trên ổ đĩa
-    private final DocumentSamplePreview samplePreview;      // Tạo bản xem thử
-    private final DocumentMapper documentMapper;            // Chuyển Document -> DTO
+    private final PrivateDocumentStorage documentStorage; // Lưu / đọc file trên ổ đĩa
+    private final DocumentSamplePreview samplePreview; // Tạo bản xem thử
+    private final DocumentMapper documentMapper; // Chuyển Document -> DTO
     private final DocumentSearchRepository documentSearchRepository; // Tìm kiếm tài liệu bằng SQL
 
     // Spring sẽ tự động truyền (inject) các đối tượng vào constructor này
     public DocumentServiceImpl(DocumentRepository documentRepository,
             DocumentFileRepository documentFileRepository,
-            DocumentAccessRepository documentAccessRepository,
             DocumentDownloadRepository documentDownloadRepository,
             DocumentBookmarkRepository documentBookmarkRepository,
             UserRepository userRepository,
@@ -123,7 +118,6 @@ public class DocumentServiceImpl implements DocumentService {
             DocumentMapper documentMapper) {
         this.documentRepository = documentRepository;
         this.documentFileRepository = documentFileRepository;
-        this.documentAccessRepository = documentAccessRepository;
         this.documentDownloadRepository = documentDownloadRepository;
         this.documentBookmarkRepository = documentBookmarkRepository;
         this.userRepository = userRepository;
@@ -257,96 +251,6 @@ public class DocumentServiceImpl implements DocumentService {
     }
 
     /**
-     * Gợi ý tài liệu liên quan.
-     *
-     * Bước 1: Lấy tối đa 30 ứng viên cùng chủ đề hoặc cùng môn học.
-     * Bước 2: Chấm điểm từng ứng viên:
-     *   - Cùng môn học: +3 điểm
-     *   - Mỗi nhãn trùng: +2 điểm
-     *   - Cùng chủ đề:  +1 điểm
-     *   - Cùng khoa:    +1 điểm
-     * Bước 3: Sắp xếp theo điểm giảm dần (bằng điểm thì giữ thứ tự mới nhất) và lấy "limit" tài liệu.
-     * Bước 4: Nếu vẫn chưa đủ thì bù bằng tài liệu mới nhất ở chủ đề khác.
-     */
-    @Override
-    public List<DocumentSummary> related(Long documentId, Long viewerId, int limit) {
-        Document current = findVisibleDocument(documentId, viewerId);
-        Long subjectId = current.getSubject() != null ? current.getSubject().getId() : null;
-
-        // Bước 1: Lấy ứng viên
-        List<Document> candidates = documentRepository.relatedCandidates(documentId,
-                current.getCategory().getId(), subjectId, PageRequest.of(0, 30));
-
-        // Bước 2: Chấm điểm
-        Set<String> currentTags = new HashSet<>();
-        for (Tag tag : current.getTags()) {
-            currentTags.add(tag.getName().toLowerCase(Locale.ROOT));
-        }
-
-        List<ScoredDocument> scored = new ArrayList<>();
-        for (Document candidate : candidates) {
-            scored.add(new ScoredDocument(candidate, relatedScore(current, candidate, currentTags)));
-        }
-
-        // Bước 3: Sắp xếp và cắt danh sách (List.sort là sắp xếp ổn định nên giữ thứ tự mới nhất khi bằng điểm)
-        scored.sort((a, b) -> Integer.compare(b.score(), a.score()));
-
-        List<DocumentSummary> result = new ArrayList<>();
-        Set<Long> addedIds = new HashSet<>();
-        for (ScoredDocument item : scored) {
-            if (result.size() >= limit) {
-                break;
-            }
-            result.add(documentMapper.toSummary(item.document()));
-            addedIds.add(item.document().getId());
-        }
-
-        // Bước 4: Bù thêm tài liệu mới nhất cho đủ số lượng
-        if (result.size() < limit) {
-            List<Document> latest = documentRepository.latestPublishedExcept(documentId, PageRequest.of(0, limit * 2));
-            for (Document document : latest) {
-                if (result.size() >= limit) {
-                    break;
-                }
-                if (addedIds.add(document.getId())) { // add() trả về false nếu id đã có trong danh sách
-                    result.add(documentMapper.toSummary(document));
-                }
-            }
-        }
-        return result;
-    }
-
-    /** Một ứng viên kèm điểm liên quan (chỉ dùng trong hàm related). */
-    private record ScoredDocument(Document document, int score) {
-    }
-
-    private int relatedScore(Document current, Document candidate, Set<String> currentTags) {
-        int score = 0;
-
-        if (current.getSubject() != null && candidate.getSubject() != null
-                && current.getSubject().getId().equals(candidate.getSubject().getId())) {
-            score += 3;
-        }
-
-        for (Tag tag : candidate.getTags()) {
-            if (currentTags.contains(tag.getName().toLowerCase(Locale.ROOT))) {
-                score += 2;
-            }
-        }
-
-        if (current.getCategory().getId().equals(candidate.getCategory().getId())) {
-            score += 1;
-        }
-
-        if (current.getFaculty() != null && candidate.getFaculty() != null
-                && current.getFaculty().getId().equals(candidate.getFaculty().getId())) {
-            score += 1;
-        }
-
-        return score;
-    }
-
-    /**
      * Tải file của tài liệu và ghi lại lịch sử tải.
      */
     @Override
@@ -356,7 +260,7 @@ public class DocumentServiceImpl implements DocumentService {
 
         // Kiểm tra quyền tải
         if (!canRead(document, userId)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Tài liệu có phí. Bạn chưa được cấp quyền tải tài liệu này.");
+            throw new ApiException(HttpStatus.FORBIDDEN, "Đây là tài liệu Pro. Hãy nâng cấp tài khoản Pro để tải.");
         }
 
         DocumentFile file = findActiveFile(fileId, documentId, "Không tìm thấy tệp tài liệu");
@@ -415,7 +319,8 @@ public class DocumentServiceImpl implements DocumentService {
     public PersonalStats personalStats(Long userId) {
         long downloadedDocuments = documentDownloadRepository.distinctDocuments(userId);
         long totalDownloads = documentDownloadRepository.countByUserId(userId);
-        long savedDocuments = documentBookmarkRepository.countByUserIdAndDocumentStatus(userId, DocumentStatus.PUBLISHED.name());
+        long savedDocuments = documentBookmarkRepository.countByUserIdAndDocumentStatus(userId,
+                DocumentStatus.PUBLISHED.name());
         return new PersonalStats(downloadedDocuments, totalDownloads, savedDocuments);
     }
 
@@ -490,28 +395,6 @@ public class DocumentServiceImpl implements DocumentService {
         }
     }
 
-    /**
-     * Cấp quyền đọc tài liệu (có phí) cho một người dùng.
-     */
-    @Override
-    @Transactional
-    public void grant(Long documentId, Long userId) {
-        Document document = findPublishedDocument(documentId);
-        User user = findActiveUser(userId);
-
-        // Nếu đã có bản ghi quyền thì cập nhật lại, chưa có thì tạo mới
-        DocumentAccess accessGrant = documentAccessRepository
-                .findByUserIdAndDocumentId(userId, documentId)
-                .orElse(new DocumentAccess());
-
-        accessGrant.setUser(user);
-        accessGrant.setDocument(document);
-        accessGrant.setGrantType("MANUAL");
-        accessGrant.setExpiresAt(null); // Không hết hạn
-        accessGrant.setRevokedAt(null); // Không bị thu hồi
-        documentAccessRepository.save(accessGrant);
-    }
-
     // =========================================================
     // PHẦN 3: ĐĂNG TẢI VÀ QUẢN LÝ TÀI LIỆU
     // =========================================================
@@ -528,10 +411,6 @@ public class DocumentServiceImpl implements DocumentService {
         User author = findActiveUser(userId);
         OrganizationService.Selection organization = resolveUploadOrganization(userId, request);
         Category category = findActiveCategory(request.categoryId());
-        if (!isValidPrice(request)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Tài liệu miễn phí có giá 0; tài liệu có phí cần giá lớn hơn 0");
-        }
 
         // Bước 2: Lưu file lên ổ đĩa
         PrivateDocumentStorage.StoredFile storedFile = documentStorage.store(file);
@@ -547,8 +426,6 @@ public class DocumentServiceImpl implements DocumentService {
         document.setSummary(request.summary().trim());
         document.setDescription(request.description() != null ? request.description() : request.summary());
         document.setAccessType(request.accessType());
-        document.setPrice(request.price());
-        document.setCurrency("VND");
         document.setLevel(request.level() != null ? request.level() : DEFAULT_LEVEL);
         document.setLanguage("vi");
         document.setFeatured(false);
@@ -656,9 +533,6 @@ public class DocumentServiceImpl implements DocumentService {
         }
 
         Category category = findActiveCategory(data.categoryId());
-        if (!isValidPrice(data)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Giá tài liệu không hợp lệ");
-        }
 
         // Cập nhật thông tin
         document.setTitle(data.title().trim());
@@ -667,7 +541,6 @@ public class DocumentServiceImpl implements DocumentService {
         document.setCategory(category);
         document.setLevel(data.level() != null ? data.level() : DEFAULT_LEVEL);
         document.setAccessType(data.accessType());
-        document.setPrice(data.price());
         document.setInstitution(organization.institution());
         document.setFaculty(organization.faculty());
         applySubjectAndTags(document, data);
@@ -718,31 +591,31 @@ public class DocumentServiceImpl implements DocumentService {
 
         ReviewAction reviewAction = parseReviewAction(action);
         switch (reviewAction) {
-            case APPROVE:
-                requireStatus(currentStatus, DocumentStatus.PENDING);
-                newStatus = DocumentStatus.PUBLISHED.name();
-                break;
+        case APPROVE:
+            requireStatus(currentStatus, DocumentStatus.PENDING);
+            newStatus = DocumentStatus.PUBLISHED.name();
+            break;
 
-            case REJECT:
-                requireStatus(currentStatus, DocumentStatus.PENDING);
-                if (note == null || note.isBlank()) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "Nhập lý do từ chối");
-                }
-                newStatus = DocumentStatus.REJECTED.name();
-                break;
+        case REJECT:
+            requireStatus(currentStatus, DocumentStatus.PENDING);
+            if (note == null || note.isBlank()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Nhập lý do từ chối");
+            }
+            newStatus = DocumentStatus.REJECTED.name();
+            break;
 
-            case HIDE:
-                requireStatus(currentStatus, DocumentStatus.PUBLISHED);
-                newStatus = DocumentStatus.ARCHIVED.name();
-                break;
+        case HIDE:
+            requireStatus(currentStatus, DocumentStatus.PUBLISHED);
+            newStatus = DocumentStatus.ARCHIVED.name();
+            break;
 
-            case RESTORE:
-                requireStatus(currentStatus, DocumentStatus.ARCHIVED);
-                newStatus = DocumentStatus.PUBLISHED.name();
-                break;
+        case RESTORE:
+            requireStatus(currentStatus, DocumentStatus.ARCHIVED);
+            newStatus = DocumentStatus.PUBLISHED.name();
+            break;
 
-            default:
-                throw invalidTransitionError();
+        default:
+            throw invalidTransitionError();
         }
 
         // Cập nhật trạng thái và thông tin duyệt
@@ -790,7 +663,7 @@ public class DocumentServiceImpl implements DocumentService {
 
     /**
      * Người dùng có quyền đọc (tải) tài liệu không?
-     * Được đọc nếu: tài liệu miễn phí, HOẶC là tác giả, HOẶC đã được cấp quyền còn hiệu lực.
+     * Được đọc nếu: tài liệu miễn phí, HOẶC là tác giả, HOẶC tài khoản đang là Pro.
      */
     private boolean canRead(Document document, Long userId) {
         if (AccessType.FREE.is(document.getAccessType())) {
@@ -799,30 +672,30 @@ public class DocumentServiceImpl implements DocumentService {
         if (isOwner(document, userId)) {
             return true;
         }
-        long validGrants = documentAccessRepository.validGrant(userId, document.getId(), TimeUtils.now());
-        return validGrants > 0;
-    }
-
-    /**
-     * Kiểm tra giá có hợp lệ không:
-     * - Tài liệu FREE thì giá phải bằng 0
-     * - Tài liệu PAID thì giá phải lớn hơn 0
-     */
-    private boolean isValidPrice(UploadDocumentRequest request) {
-        int priceSign = request.price().signum(); // -1: âm, 0: bằng 0, 1: dương
-        if (AccessType.FREE.is(request.accessType()) && priceSign != 0) {
-            return false;
-        }
-        if (AccessType.PAID.is(request.accessType()) && priceSign <= 0) {
-            return false;
-        }
-        return true;
+        // Tài liệu Pro: chỉ tài khoản Pro còn hạn mới tải được
+        return userRepository.findById(userId).map(User::isPro).orElse(false);
     }
 
     /**
      * Kiểm tra version để tránh 2 người sửa cùng lúc ghi đè lên nhau.
      * Nếu version người dùng gửi lên khác version hiện tại -> có người khác đã sửa trước.
      */
+    @Override
+    @Transactional
+    public ManagedDocument flags(Long adminId, Long documentId, String accessType, Boolean featured,
+            Long expectedVersion) {
+        Document document = findEditableDocument(adminId, true, documentId);
+        checkVersion(document, expectedVersion);
+        if (accessType != null) {
+            document.setAccessType(accessType);
+        }
+        if (featured != null) {
+            document.setFeatured(featured);
+        }
+        documentRepository.flush();
+        return documentMapper.toManagedDocument(document);
+    }
+
     private void checkVersion(Document document, Long expectedVersion) {
         if (expectedVersion == null || !expectedVersion.equals(document.getVersion())) {
             throw new ApiException(HttpStatus.CONFLICT, "Tài liệu đã thay đổi. Hãy tải lại trước khi thao tác");

@@ -75,8 +75,6 @@ public class DocumentMapper {
                 document.getCategory().getId(),
                 document.getCategory().getName(),
                 document.getAccessType(),
-                document.getPrice(),
-                document.getCurrency(),
                 document.getLevel(),
                 document.getLanguage(),
                 document.getCoverStyle(),

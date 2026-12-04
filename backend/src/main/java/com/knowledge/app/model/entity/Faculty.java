@@ -16,8 +16,8 @@ import jakarta.persistence.UniqueConstraint;
  */
 @Entity
 @Table(name = "faculties", uniqueConstraints = {
-        @UniqueConstraint(columnNames = { "institution_id", "name" }),
-        @UniqueConstraint(columnNames = { "id", "institution_id" })
+        @UniqueConstraint(name = "uk_faculties_institution_name", columnNames = { "institution_id", "name" }),
+        @UniqueConstraint(name = "uk_faculties_id_institution", columnNames = { "id", "institution_id" })
 })
 public class Faculty extends BaseEntity {
 

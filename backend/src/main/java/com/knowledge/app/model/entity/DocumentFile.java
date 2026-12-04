@@ -9,7 +9,10 @@ import java.math.BigDecimal;
  * Bảng document_files: thông tin file gốc của tài liệu (tên, kiểu, dung lượng, nơi lưu).
  */
 @Entity
-@Table(name = "document_files")
+@Table(name = "document_files", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_document_files_storage_key", columnNames = { "storage_key" }),
+        @UniqueConstraint(name = "uk_document_files_0", columnNames = { "id", "document_id" })
+})
 public class DocumentFile extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "document_id", nullable = false)

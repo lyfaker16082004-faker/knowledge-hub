@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { get, errorMessage } from "../../../shared/api/http-client";
 import type { AccountPage } from "../../auth/types";
-import { roleNames, statusNames } from "../../auth/types";
+import { dateLabel, roleNames, statusNames } from "../../auth/types";
 import Icon from "../../../shared/components/ui/Icon";
 import UserDetails from "../components/UserDetails";
 import UserEditor from "../components/UserEditor";
@@ -22,6 +22,7 @@ import {
 /*
  * Trang quản lý Người dùng (#admin/users).
  * Tìm kiếm, tạo, sửa, đổi vai trò, đặt lại mật khẩu và xoá mềm tài khoản.
+ * Tab "Tài khoản Pro": chỉ hiện người đang Pro, admin có thể hủy Pro.
  */
 
 export default function UsersPage({
@@ -31,12 +32,14 @@ export default function UsersPage({
 }) {
   const [inspection, setInspection] = useState<{
     id: number;
-    mode: "detail" | "delete";
+    mode: "detail" | "delete" | "cancelPro";
   } | null>(null);
   const [data, setData] = useState<AccountPage | null>(null);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState("");
   const [page, setPage] = useState(0);
+  const [proOnly, setProOnly] = useState(false);
+  const [proCount, setProCount] = useState<number | null>(null);
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -59,7 +62,7 @@ export default function UsersPage({
     setLoading(true);
     setError("");
     get<AccountPage>(
-      `/admin/users?q=${encodeURIComponent(query)}&page=${page}&size=10`,
+      `/admin/users?q=${encodeURIComponent(query)}&pro=${proOnly}&page=${page}&size=10`,
       controller.signal,
     )
       .then((result) => {
@@ -74,7 +77,19 @@ export default function UsersPage({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [query, page, reload]);
+  }, [query, proOnly, page, reload]);
+
+  // Số tài khoản Pro cho tab lọc
+  useEffect(() => {
+    get<number>("/admin/users/pro-count")
+      .then(setProCount)
+      .catch(() => setProCount(null));
+  }, [reload]);
+
+  function selectProOnly(value: boolean) {
+    setProOnly(value);
+    setPage(0);
+  }
 
   /** Gọi sau khi lưu xong: đóng hộp thoại, hiện thông báo và tải lại danh sách. */
   async function saved(message: string) {
@@ -102,28 +117,38 @@ export default function UsersPage({
       />
       {notice && <Notice onClose={() => setNotice("")}>{notice}</Notice>}
       <Card
-        title="Danh sách tài khoản"
+        title={proOnly ? "Tài khoản Pro" : "Danh sách tài khoản"}
         count={data?.totalElements ?? "…"}
         actions={
-          <label className="adm-search">
-            <Icon name="search" size={16} />
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              maxLength={100}
-              placeholder="Tìm tên đăng nhập, email…"
-              aria-label="Tìm tài khoản"
-            />
-            {draft && (
-              <button
-                type="button"
-                aria-label="Xóa tìm kiếm"
-                onClick={() => setDraft("")}
-              >
-                <Icon name="close" size={14} />
+          <>
+            <div className="adm-tabs small" role="tablist" aria-label="Lọc theo gói">
+              <button role="tab" aria-selected={!proOnly} onClick={() => selectProOnly(false)}>
+                Tất cả
               </button>
-            )}
-          </label>
+              <button role="tab" aria-selected={proOnly} onClick={() => selectProOnly(true)}>
+                Tài khoản Pro<span>{proCount ?? "…"}</span>
+              </button>
+            </div>
+            <label className="adm-search">
+              <Icon name="search" size={16} />
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                maxLength={100}
+                placeholder="Tìm tên đăng nhập, email…"
+                aria-label="Tìm tài khoản"
+              />
+              {draft && (
+                <button
+                  type="button"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => setDraft("")}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              )}
+            </label>
+          </>
         }
       >
         {error ? (
@@ -145,11 +170,15 @@ export default function UsersPage({
         ) : !data?.content.length ? (
           <EmptyState
             icon={query ? "search" : "users"}
-            title={query ? "Không tìm thấy tài khoản" : "Chưa có tài khoản"}
+            title={
+              query ? "Không tìm thấy tài khoản" : proOnly ? "Chưa có tài khoản Pro" : "Chưa có tài khoản"
+            }
             text={
               query
                 ? `Không có kết quả cho “${query}”. Thử tên đăng nhập hoặc email khác.`
-                : "Tạo tài khoản đầu tiên để bắt đầu."
+                : proOnly
+                  ? "Thành viên mua gói Pro qua VNPAY sẽ xuất hiện ở đây."
+                  : "Tạo tài khoản đầu tiên để bắt đầu."
             }
           />
         ) : (
@@ -163,6 +192,7 @@ export default function UsersPage({
                   <th>Thành viên</th>
                   <th>Vai trò</th>
                   <th>Trạng thái</th>
+                  <th>Gói</th>
                   <th>Ngày tham gia</th>
                   <th className="end">Thao tác</th>
                 </tr>
@@ -204,6 +234,16 @@ export default function UsersPage({
                         {statusNames[user.status]}
                       </span>
                     </td>
+                    <td data-label="Gói">
+                      {user.pro ? (
+                        <span title={`Hạn Pro: ${dateLabel(user.proUntil)}`}>
+                          <span className="pro-badge">PRO</span>{" "}
+                          <small className="adm-muted">đến {shortDate(user.proUntil)}</small>
+                        </span>
+                      ) : (
+                        <span className="adm-muted">Thường</span>
+                      )}
+                    </td>
                     <td data-label="Ngày tham gia" className="adm-muted">
                       {shortDate(user.createdAt)}
                     </td>
@@ -221,6 +261,14 @@ export default function UsersPage({
                           label="Sửa tài khoản"
                           onClick={() => setEditor({ mode: "edit", user })}
                         />
+                        {user.pro && (
+                          <IconAction
+                            icon="spark"
+                            label="Hủy Pro"
+                            tone="danger"
+                            onClick={() => setInspection({ id: user.id, mode: "cancelPro" })}
+                          />
+                        )}
                         <IconAction
                           icon="lock"
                           label="Đặt lại mật khẩu"
@@ -250,7 +298,7 @@ export default function UsersPage({
             page={page}
             totalPages={data.totalPages}
             total={data.totalElements}
-            unit={query ? `tài khoản khớp “${query}”` : "tài khoản"}
+            unit={query ? `tài khoản khớp “${query}”` : proOnly ? "tài khoản Pro" : "tài khoản"}
             disabled={loading}
             onPage={setPage}
           />

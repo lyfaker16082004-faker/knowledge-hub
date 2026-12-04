@@ -38,19 +38,18 @@ import com.knowledge.app.repository.custom.DocumentSearchRepository;
 @Repository
 public class DocumentSearchRepositoryImpl implements DocumentSearchRepository {
 
-    private static final String TAG_LIKE_CONDITION =
-            "EXISTS (SELECT 1 FROM document_tags dt JOIN tags t ON t.id = dt.tag_id"
-                    + " WHERE dt.document_id = d.id AND LOWER(t.name) LIKE ? ESCAPE '!')";
+    private static final String TAG_LIKE_CONDITION = "EXISTS (SELECT 1 FROM document_tags dt JOIN tags t ON t.id = dt.tag_id"
+            + " WHERE dt.document_id = d.id AND LOWER(t.name) LIKE ? ESCAPE '!')";
 
-    private static final String TAG_EQUAL_CONDITION =
-            "EXISTS (SELECT 1 FROM document_tags dt JOIN tags t ON t.id = dt.tag_id"
-                    + " WHERE dt.document_id = d.id AND LOWER(t.name) = ?)";
+    private static final String TAG_EQUAL_CONDITION = "EXISTS (SELECT 1 FROM document_tags dt JOIN tags t ON t.id = dt.tag_id"
+            + " WHERE dt.document_id = d.id AND LOWER(t.name) = ?)";
 
     private final JdbcTemplate jdbcTemplate;
     private final DocumentRepository documentRepository;
     private final boolean isMySql;
 
-    public DocumentSearchRepositoryImpl(JdbcTemplate jdbcTemplate, DocumentRepository documentRepository, DataSource dataSource)
+    public DocumentSearchRepositoryImpl(JdbcTemplate jdbcTemplate, DocumentRepository documentRepository,
+            DataSource dataSource)
             throws SQLException {
         this.jdbcTemplate = jdbcTemplate;
         this.documentRepository = documentRepository;
@@ -121,7 +120,7 @@ public class DocumentSearchRepositoryImpl implements DocumentSearchRepository {
             LocalDateTime sevenDaysAgo = TimeUtils.now().minusDays(7);
             params.add(Timestamp.valueOf(sevenDaysAgo));
         }
-        params.add(size);              // LIMIT
+        params.add(size); // LIMIT
         params.add((long) page * size); // OFFSET
 
         String idQuery = "SELECT d.id" + where + " ORDER BY " + orderBy + " LIMIT ? OFFSET ?";
@@ -153,15 +152,15 @@ public class DocumentSearchRepositoryImpl implements DocumentSearchRepository {
     /** Chọn cách sắp xếp. */
     private String getOrderBy(String order) {
         switch (order) {
-            case "title":
-                return "d.title ASC, d.id DESC";
-            case "featured":
-                return "d.featured DESC, d.published_at DESC, d.id DESC";
-            case "popular":
-                return "(SELECT COUNT(*) FROM document_downloads dl"
-                        + " WHERE dl.document_id = d.id AND dl.created_at >= ?) DESC, d.id DESC";
-            default:
-                return "d.published_at DESC, d.id DESC"; // Mới nhất
+        case "title":
+            return "d.title ASC, d.id DESC";
+        case "featured":
+            return "d.featured DESC, d.published_at DESC, d.id DESC";
+        case "popular":
+            return "(SELECT COUNT(*) FROM document_downloads dl"
+                    + " WHERE dl.document_id = d.id AND dl.created_at >= ?) DESC, d.id DESC";
+        default:
+            return "d.published_at DESC, d.id DESC"; // Mới nhất
         }
     }
 }

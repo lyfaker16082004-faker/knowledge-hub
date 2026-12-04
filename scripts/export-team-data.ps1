@@ -31,7 +31,7 @@ New-Item -ItemType Directory -Force $work | Out-Null
 $previous = $env:MYSQL_PWD
 $env:MYSQL_PWD = $password
 try {
-  # Bước 1: sao lưu database (gồm cả bảng flyway_schema_history để Flyway không chạy lại migration)
+  # Bước 1: sao lưu toàn bộ database (cấu trúc bảng + dữ liệu)
   & $mysqldump "-u$user" '--host=127.0.0.1' --default-character-set=utf8mb4 --single-transaction --routines knowledge_hub "--result-file=$work\knowledge_hub.sql"
   if ($LASTEXITCODE -ne 0) { throw 'Sao lưu database thất bại.' }
 

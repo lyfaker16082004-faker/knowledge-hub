@@ -139,7 +139,6 @@ def main():
             'categoryId': categories[doc['category']],
             'level': doc['level'],
             'accessType': 'FREE',
-            'price': 0,
             'tags': doc['tags'],
         }
         with open(path, 'rb') as f:

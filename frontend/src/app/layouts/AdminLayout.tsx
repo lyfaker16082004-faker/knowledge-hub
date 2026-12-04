@@ -4,6 +4,7 @@ import type { Account } from '../../features/auth/types';
 import type { ManagedDocument, PageData } from '../../features/documents/types';
 import { useRemote } from '../../shared/hooks/useRemote';
 import Icon from '../../shared/components/ui/Icon';
+import ThemeToggle from '../../shared/components/ui/ThemeToggle';
 import { Avatar } from '../../features/admin/components/AdminUI';
 
 /*
@@ -19,6 +20,8 @@ const PAGE_TITLES: Record<string, string> = {
   'admin/documents': 'Kho tài liệu',
   'admin/documents/new': 'Thêm giáo trình',
   'admin/community': 'Cộng đồng & Hỏi đáp',
+  'admin/pro': 'Đơn Pro',
+  'admin/catalog': 'Danh mục',
 };
 
 type NavLinkProps = {
@@ -124,6 +127,9 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
             active={active === 'admin/community'}
           />
 
+          <NavLink href="#admin/pro" icon="spark" label="Đơn Pro" active={active === 'admin/pro'} />
+          <NavLink href="#admin/catalog" icon="tag" label="Danh mục" active={active === 'admin/catalog'} />
+
           <p>Nội dung</p>
           <NavLink
             href="#admin/documents/new"
@@ -180,6 +186,7 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
                 {pendingCount} chờ duyệt
               </a>
             )}
+            <ThemeToggle className="adm-icon-action" size={17} />
             <a className="adm-icon-action" href="#home" aria-label="Xem trang người dùng" data-tip="Trang người dùng">
               <Icon name="eye" size={17} />
             </a>

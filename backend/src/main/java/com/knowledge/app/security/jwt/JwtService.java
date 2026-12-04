@@ -51,7 +51,7 @@ public class JwtService {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(SecurityConstants.JWT_ISSUER)
                 .audience(List.of(SecurityConstants.JWT_AUDIENCE))
-                .subject(principal.getId().toString())   // "sub" = id người dùng
+                .subject(principal.getId().toString()) // "sub" = id người dùng
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(LIFETIME_SECONDS))
                 .claim("username", principal.getUsername())

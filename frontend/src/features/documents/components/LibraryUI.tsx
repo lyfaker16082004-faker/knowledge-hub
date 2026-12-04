@@ -1,6 +1,6 @@
 import Icon from '../../../shared/components/ui/Icon';
 import type { DocumentItem, PageData } from '../types';
-import { levelNames, priceLabel, formatName } from '../types';
+import { levelNames, accessLabel, formatName } from '../types';
 
 /*
  * Các thành phần giao diện dùng chung cho Thư viện tài liệu:
@@ -114,7 +114,7 @@ export function DocumentCard({ doc }: { doc: DocumentItem }) {
           <div className="card-topline">
             <span className="category-label">{doc.category}</span>
             <span className={isFree ? 'access-badge free' : 'access-badge paid'}>
-              {isFree ? 'Miễn phí' : 'Có phí'}
+              {accessLabel(doc)}
             </span>
           </div>
 
@@ -139,7 +139,7 @@ export function DocumentCard({ doc }: { doc: DocumentItem }) {
           </div>
 
           <div className="card-bottom">
-            <strong className={isFree ? 'free-price' : ''}>{priceLabel(doc)}</strong>
+            <strong className={isFree ? 'free-price' : ''}>{isFree ? 'Miễn phí' : 'Dành cho Pro'}</strong>
             <span>
               Xem tài liệu <Icon name="arrow" size={14} />
             </span>

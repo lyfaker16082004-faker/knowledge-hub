@@ -11,9 +11,7 @@ export interface DocumentItem {
   summary: string;
   categoryId: number;
   category: string;
-  accessType: 'FREE' | 'PAID'; // Miễn phí hoặc có phí
-  price: number;
-  currency: string;
+  accessType: 'FREE' | 'PRO'; // Miễn phí hoặc chỉ tài khoản Pro
   level: string; // BEGINNER | INTERMEDIATE | ADVANCED
   language: string;
   coverStyle: string;
@@ -146,13 +144,9 @@ const formatNames: Record<string, string> = {
 // CÁC HÀM HIỂN THỊ
 // =========================================================
 
-/** Hiện giá tài liệu: "Miễn phí" hoặc số tiền theo định dạng Việt Nam. */
-export function priceLabel(doc: DocumentItem) {
-  if (doc.accessType === 'FREE') {
-    return 'Miễn phí';
-  }
-  const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: doc.currency });
-  return formatter.format(doc.price);
+/** Nhãn loại tài liệu: "Miễn phí" (ai cũng tải) hoặc "Pro" (chỉ tài khoản Pro). */
+export function accessLabel(doc: DocumentItem) {
+  return doc.accessType === 'FREE' ? 'Miễn phí' : 'Pro';
 }
 
 /** Đổi số byte sang chuỗi dễ đọc: B, KB hoặc MB. */

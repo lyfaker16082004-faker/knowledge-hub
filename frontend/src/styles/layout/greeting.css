@@ -1,0 +1,92 @@
+/* Lời chào theo buổi trong ngày + ô thời tiết. */
+
+/* =========================================================
+   Dùng cho trang chủ (.home-welcome) và trang Tổng quan admin (.adm-welcome).
+   Thành phần React: features/documents/components/HomeWeather.tsx
+   ========================================================= */
+
+:is(.home-welcome, .adm-welcome) { position: relative; overflow: hidden; isolation: isolate; transition: background .6s; }
+
+/* Hình trang trí lớn mờ ở góc phải */
+.home-welcome-art {
+  position: absolute; top: -18px; right: 4%; z-index: -1;
+  font-size: clamp(90px, 12vw, 150px); line-height: 1; opacity: .22;
+  filter: saturate(1.2); pointer-events: none; user-select: none;
+  animation: home-art-float 7s ease-in-out infinite;
+}
+
+@keyframes home-art-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(10px) rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-welcome-art { animation: none; }
+}
+
+/* Ô thời tiết nhỏ phía trên tiêu đề */
+.home-weather {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 13px;
+  border: 1px solid #ffffff99; border-radius: 999px; background: #ffffffb3;
+  backdrop-filter: blur(6px); box-shadow: 0 2px 10px #1e1b8f0f;
+  font-size: 12.5px; font-weight: 500; color: var(--ink-body);
+  animation: home-weather-in .4s ease-out;
+}
+
+.home-weather strong { font-weight: 700; color: var(--ink-strong); }
+
+.home-weather-dot { color: var(--ink-faint); }
+
+@keyframes home-weather-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Màu nền theo buổi trong ngày */
+:is(.home-welcome, .adm-welcome).mood-morning { background: linear-gradient(180deg, #fff1cc 0%, #fdf6e7 55%, #f8f8fe 100%); }
+
+:is(.home-welcome, .adm-welcome).mood-noon { background: linear-gradient(180deg, #ffe6b8 0%, #fff3dc 55%, #f8f8fe 100%); }
+
+:is(.home-welcome, .adm-welcome).mood-afternoon { background: linear-gradient(180deg, #ffdcc2 0%, #fbeee6 55%, #f8f8fe 100%); }
+
+:is(.home-welcome, .adm-welcome).mood-evening { background: linear-gradient(180deg, #fdcfc4 0%, #eadcf6 55%, #f4f2fd 100%); }
+
+:is(.home-welcome, .adm-welcome).mood-night { background: linear-gradient(180deg, #1f1d5c 0%, #2f2b7a 60%, #4a47a3 100%); }
+
+/* Trời mưa: chuyển sang tông xanh xám */
+:is(.home-welcome, .adm-welcome).is-rainy { background: linear-gradient(180deg, #d5e0ec 0%, #e6ecf3 55%, #f6f8fc 100%); }
+
+:is(.home-welcome, .adm-welcome).mood-night.is-rainy { background: linear-gradient(180deg, #1c2638 0%, #2a3a52 60%, #42567a 100%); }
+
+/* Ban đêm nền tối -> chữ sáng */
+:is(.home-welcome, .adm-welcome).mood-night h1 { color: #fff; }
+
+:is(.home-welcome, .adm-welcome).mood-night p { color: #d6d6f5; }
+
+:is(.home-welcome, .adm-welcome).mood-night .home-weather { border-color: #ffffff2e; background: #ffffff1f; color: #e4e4fb; box-shadow: none; }
+
+:is(.home-welcome, .adm-welcome).mood-night .home-weather strong { color: #fff; }
+
+:is(.home-welcome, .adm-welcome).mood-night .home-weather-dot { color: #a9a8dc; }
+
+:is(.home-welcome, .adm-welcome).mood-night .home-welcome-art { opacity: .35; }
+
+@media (max-width: 640px) {
+  .home-welcome-art { top: -10px; right: -6px; font-size: 84px; }
+  .home-weather { font-size: 12px; padding: 4px 11px; }
+}
+
+/* ----- Banner lời chào ở trang Tổng quan admin ----- */
+.adm-welcome { align-items: center; padding: 22px 24px; border-radius: 16px; border: 1px solid var(--adm-line); }
+
+.adm-welcome .home-weather { margin-bottom: 10px; }
+
+.adm-welcome .home-welcome-art { top: -14px; right: 26%; font-size: 110px; }
+
+:is(.home-welcome, .adm-welcome).mood-night h1, .adm-welcome.mood-night .adm-kicker { color: #fff; }
+
+.adm-welcome.mood-night { border-color: transparent; }
+
+@media (max-width: 900px) {
+  .adm-welcome .home-welcome-art { right: -8px; font-size: 84px; }
+}

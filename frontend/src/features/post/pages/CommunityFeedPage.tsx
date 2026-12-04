@@ -3,7 +3,6 @@ import Icon from "../../../shared/components/ui/Icon";
 import { errorMessage, get, mutate } from "../../../shared/api/http-client";
 import { useRemote } from "../../../shared/hooks/useRemote";
 import type { Account } from "../../auth/types";
-import type { DocumentItem, PageData } from "../../documents/types";
 import type {
   FeedSidebar,
   PostDetail,
@@ -122,11 +121,11 @@ export default function CommunityFeedPage({
           page === 0
             ? data.content
             : [
-                ...list,
-                ...data.content.filter(
-                  (p) => !list.some((old) => old.id === p.id),
-                ),
-              ],
+              ...list,
+              ...data.content.filter(
+                (p) => !list.some((old) => old.id === p.id),
+              ),
+            ],
         );
         setTotal(data.totalElements);
         setTotalPages(data.totalPages);
@@ -548,10 +547,6 @@ export default function CommunityFeedPage({
             onSeeAll={() => set({ tab: "unanswered", type: "" })}
           />
         )}
-        <RelatedDocuments
-          category={filters.category}
-          categoryName={activeCategory?.name}
-        />
         <section className="cf-panel">
           <h2 className="cf-panel-title">
             <Icon name="trending" size={16} />
@@ -595,62 +590,6 @@ export default function CommunityFeedPage({
         />
       )}
     </div>
-  );
-}
-
-/** Tài liệu trong thư viện liên quan tới chủ đề đang xem. */
-function RelatedDocuments({
-  category,
-  categoryName,
-}: {
-  category: string;
-  categoryName?: string;
-}) {
-  const docs = useRemote<PageData<DocumentItem>>(
-    `/documents?size=4&sort=popular&global=true${category ? `&category=${category}` : ""}`,
-  );
-  return (
-    <section className="cf-panel cf-related">
-      <span className="cf-kicker">
-        <Icon name="spark" size={13} />
-        Gợi ý cho bạn
-      </span>
-      <h2 className="cf-panel-title plain">
-        {categoryName
-          ? `Tài liệu về ${categoryName}`
-          : "Tài liệu được tải nhiều"}
-      </h2>
-      {docs.loading ? (
-        <p className="cf-muted">Đang tải…</p>
-      ) : docs.data?.content.length ? (
-        <ul>
-          {docs.data.content.map((doc) => (
-            <li key={doc.id}>
-              <a href={`#document/${doc.id}`}>
-                <span className="cf-doc-icon">
-                  <Icon name="book" size={17} />
-                </span>
-                <span>
-                  <strong>{doc.title}</strong>
-                  <small>
-                    {doc.fileFormat || "Tài liệu"} · {doc.downloads} lượt tải
-                  </small>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="cf-muted">Chưa có tài liệu cho chủ đề này.</p>
-      )}
-      <a
-        className="cf-see-all"
-        href={`#documents${category ? `?category=${category}&global=true` : ""}`}
-      >
-        Xem trong thư viện
-        <Icon name="chevronRight" size={15} />
-      </a>
-    </section>
   );
 }
 

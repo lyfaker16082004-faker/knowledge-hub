@@ -6,8 +6,8 @@
 |---|---|---|
 | US2.1 | Upload PDF/PPT/PPTX/DOCX/MD/TXT/ZIP/RAR tối đa 20 MiB; danh mục bắt buộc, tối đa 5 tags, chọn môn học; tự gắn trường/khoa từ hồ sơ | #upload |
 | US2.2 | Danh sách tài liệu đã đăng, xem chi tiết, sửa metadata và xóa mềm của chính tác giả | #my-documents |
-| US2.3 | Xem chi tiết, kiểm tra quyền FREE/PAID, tải file thật; mỗi lần backend cấp file thành công ghi một document_downloads | #document/{id}, #mine |
-| US2.4 | MySQL FULLTEXT trên title/summary/description, lọc môn học, trường/khoa, chủ đề, tag và FREE/PAID; sắp xếp và phân trang | #documents |
+| US2.3 | Xem chi tiết, kiểm tra quyền FREE/PRO, tải file thật; mỗi lần backend cấp file thành công ghi một document_downloads | #document/{id}, #mine |
+| US2.4 | MySQL FULLTEXT trên title/summary/description, lọc môn học, trường/khoa, chủ đề, tag và FREE/PRO; sắp xếp và phân trang | #documents |
 | US2.5 | Lưu/bỏ lưu idempotent; danh sách Đọc sau riêng cho từng tài khoản | #document/{id}, tab Đã lưu tại #mine |
 | US2.6 | Admin xem PENDING, xem trước PDF/văn bản và trích nội dung Slide/Word; duyệt hoặc từ chối kèm lý do | #admin/documents |
 | US2.7 | Admin thêm giáo trình chuẩn, sửa metadata, xóa mềm, ẩn và công bố lại tài liệu | #admin/documents, #admin/documents/new |
@@ -46,7 +46,28 @@ Các API ghi/quản lý dùng JWT Bearer. Response JSON bọc ApiResponse; file 
 | PUT | /api/admin/documents/{id} | ADMIN sửa metadata bất kỳ tài liệu |
 | DELETE | /api/admin/documents/{id}?version=... | ADMIN xóa mềm |
 | POST | /api/admin/documents/{id}/review | ADMIN; JSON version, action, note; action APPROVE/REJECT/HIDE/RESTORE |
-| POST | /api/admin/documents/{id}/access | ADMIN; JSON userId; cấp quyền thủ công tài liệu có phí |
+| PUT | /api/admin/documents/{id}/flags | ADMIN; JSON version, accessType (FREE/PRO), featured — đổi nhanh trong danh sách, trường null giữ nguyên |
+| GET | /api/admin/documents/top-downloads?days=7\|30\|0&limit=10 | ADMIN; tổng lượt tải trong kỳ và tài liệu tải nhiều nhất (0 = từ trước tới nay) |
+| GET | /api/pro/plans | Công khai; bảng giá gói Pro (tháng 29.000đ, năm 290.000đ) |
+| POST | /api/users/me/pro | Đăng nhập; JSON plan (MONTHLY/YEARLY); tạo đơn và trả link thanh toán VNPAY |
+| GET | /api/users/me/pro/orders | Đăng nhập; lịch sử mua Pro |
+| DELETE | /api/users/me/pro | Đăng nhập; tự hủy Pro ngay (không hoàn tiền), đơn còn hạn chuyển CANCELLED |
+| GET | /api/admin/users?pro=true | ADMIN; chỉ liệt kê tài khoản Pro còn hạn; /api/admin/users/pro-count trả số lượng |
+| DELETE | /api/admin/users/{id}/pro | ADMIN; hủy Pro của một tài khoản |
+| POST | /api/admin/users/{id}/pro | ADMIN; JSON plan (MONTHLY/YEARLY); cấp/gia hạn Pro thủ công, lưu đơn GRANTED 0đ, nối tiếp hạn cũ nếu đang Pro |
+| GET | /api/admin/pro/orders?status=&q=&userId=&page=&size= | ADMIN; mọi đơn Pro kèm người mua, mã GD VNPAY, ngân hàng; q tìm theo người mua/mã đơn/mã GD |
+| GET | /api/admin/pro/stats | ADMIN; số tài khoản Pro, doanh thu tháng này và tổng (đơn PAID + CANCELLED), số đơn theo trạng thái |
+| GET, POST | /api/admin/catalog/categories | ADMIN; mọi chủ đề kèm số tài liệu/bài viết; thêm chủ đề (JSON name, description) |
+| PUT | /api/admin/catalog/categories/{id} | ADMIN; JSON name, description, active (ẩn/hiện) |
+| PUT | /api/admin/catalog/categories/order | ADMIN; JSON ids — thứ tự mới từ trên xuống, phải đủ mọi chủ đề |
+| GET, POST, PUT, DELETE | /api/admin/catalog/subjects[/{id}] | ADMIN; môn học; chỉ xóa được khi chưa tài liệu nào dùng (409) |
+| GET | /api/admin/catalog/tags?q=&unused=&page=&size= | ADMIN; thẻ dùng nhiều nhất trước; unused=true lọc thẻ không ai dùng |
+| POST | /api/admin/catalog/tags/{id}/merge | ADMIN; JSON targetId — chuyển bài viết/tài liệu sang thẻ đích rồi xóa thẻ nguồn |
+| DELETE | /api/admin/catalog/tags/{id} | ADMIN; gỡ thẻ khỏi mọi bài viết/tài liệu rồi xóa |
+| DELETE | /api/admin/community/posts/{id} | ADMIN; xóa hẳn bài vi phạm cùng bình luận, lượt thích, lượt xem, đánh dấu, thẻ |
+| DELETE | /api/admin/community/comments/{id} | ADMIN; xóa hẳn bình luận và mọi phản hồi bên dưới, trả về số bình luận đã xóa |
+| GET | /api/admin/community/posts?authorId=, /comments?authorId= | ADMIN; xem mọi bài viết / bình luận của một người |
+| GET | /api/payments/vnpay/return, /ipn | VNPAY gọi về sau thanh toán; kiểm tra chữ ký rồi bật Pro |
 | GET | /api/users/me/library/stats | Thống kê tải/lưu của chính mình |
 | GET | /api/users/me/downloads | Lịch sử tải riêng theo user, phân trang |
 | GET | /api/users/me/bookmarks | Tài liệu đã lưu còn công bố, phân trang |
@@ -63,16 +84,15 @@ Metadata upload/sửa:
   "subjectId": 1,
   "tags": ["Java", "Ôn tập"],
   "level": "BEGINNER",
-  "accessType": "FREE",
-  "price": 0
+  "accessType": "FREE"
 }
 ```
 
-ID chủ đề/môn học lấy từ API; không giả định ID mẫu luôn bằng 1. subjectId/tags có thể bỏ trống. FREE cần price=0; PAID cần price>0. Tài liệu PAID chỉ tải được khi là tác giả hoặc có document_access còn hiệu lực; thanh toán trực tuyến chưa triển khai.
+ID chủ đề/môn học lấy từ API; không giả định ID mẫu luôn bằng 1. subjectId/tags có thể bỏ trống. accessType là FREE (ai đăng nhập cũng tải) hoặc PRO (chỉ tác giả và tài khoản Pro còn hạn mới tải). Tài khoản lên Pro bằng cách mua gói qua VNPAY ở trang #pro, xem docs/vnpay-huong-dan.docx.
 
 ## Tìm kiếm và lưu trữ
 
-V10 thêm subjects, document_tags, subject_id/review_note/reviewed_at/reviewed_by_id và chỉ mục ft_documents_content. Tổng 26 bảng nghiệp vụ, 10 migration. V1–V9 giữ nguyên checksum. MySQL dùng MATCH AGAINST theo natural language; kết hợp LIKE đã escape cho từ ngắn/cụm tiếng Việt và tìm tên tag. H2 dùng LIKE để kiểm thử; có kiểm thử MySQL riêng chứng minh truy vấn full-text thật.
+Chỉ mục FULLTEXT ft_documents_content(title, summary, description) do DatabaseInitializer tạo khi khởi động (Hibernate không tự tạo được loại chỉ mục này). MySQL dùng MATCH AGAINST theo natural language; kết hợp LIKE đã escape cho từ ngắn/cụm tiếng Việt và tìm tên tag.
 
 File lưu ở backend/storage/documents (Git bỏ qua; đổi bằng APP_STORAGE_DIR), tên UUID và đường dẫn private. Kiểm tra đuôi + nội dung: PDF signature, PPT compound document bằng Apache POI, PPTX/DOCX cấu trúc ZIP và giới hạn giải nén, MD/TXT UTF-8. Không chấp nhận macro Office đã nhận diện; giới hạn upload 20 MiB và tổng giải nén 100 MiB. Rollback sẽ dọn file mới. API tải kiểm tra file thuộc đúng document, tài khoản và quyền truy cập trước khi cấp bytes.
 
@@ -82,4 +102,4 @@ PDF xem trong iframe; TXT/MD hiển thị văn bản; PPTX/DOCX có bản trích
 
 Mỗi lần backend đọc/cấp file download thành công mới ghi lịch sử, không khẳng định người dùng đã lưu xong vào ổ đĩa. Lỗi quyền truy cập, sai file hoặc file thiếu không tạo bản ghi.
 
-Dữ liệu mẫu khởi đầu gồm 7 tài liệu Markdown của Knowledge Hub và 4 môn học. Không bổ sung lại reports, moderation_actions hay audit_logs; ghi chú duyệt nằm trực tiếp trên documents.
+Dữ liệu khởi đầu (class InitialData) chỉ gồm vai trò, chủ đề, môn học và trường/khoa; không có tài liệu mẫu. Mọi file tài liệu nằm trong backend/storage/documents. Không bổ sung lại reports, moderation_actions hay audit_logs; ghi chú duyệt nằm trực tiếp trên documents.

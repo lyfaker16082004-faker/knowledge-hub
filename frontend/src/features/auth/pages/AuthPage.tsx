@@ -6,6 +6,7 @@ import type { Account } from "../types";
 import { errorMessage } from "../../../shared/api/http-client";
 import PasswordInput from "../../../shared/components/ui/PasswordInput";
 import Icon from "../../../shared/components/ui/Icon";
+import { dayPart, greeting } from "../../documents/components/HomeWeather";
 
 /*
  * Trang Đăng nhập / Đăng ký (#login, #register).
@@ -46,12 +47,12 @@ export default function AuthPage({
       const created =
         mode === "register"
           ? await register(
-              username,
-              String(data.get("email")).trim(),
-              password,
-              institution ? Number(institution) : null,
-              faculty ? Number(faculty) : null,
-            )
+            username,
+            String(data.get("email")).trim(),
+            password,
+            institution ? Number(institution) : null,
+            faculty ? Number(faculty) : null,
+          )
           : null;
       onLogin(await login(created?.username || username, password));
     } catch (e) {
@@ -141,7 +142,7 @@ export default function AuthPage({
               : "BẮT ĐẦU HÀNH TRÌNH"}
           </span>
           <h2>
-            {mode === "login" ? "Chào bạn trở lại 👋" : "Tạo tài khoản mới"}
+            {mode === "login" ? `${greeting(dayPart())}, mừng bạn trở lại 👋` : "Tạo tài khoản mới"}
           </h2>
           <p className="muted">
             {mode === "login"

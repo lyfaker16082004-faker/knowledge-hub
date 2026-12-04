@@ -41,9 +41,6 @@ public interface DocumentService {
     /** Chi tiết một tài liệu. */
     DocumentDetail detail(Long id, Long userId);
 
-    /** Tài liệu liên quan (cùng môn học, cùng nhãn, cùng chủ đề...) để gợi ý ở cuối trang chi tiết. */
-    List<DocumentSummary> related(Long documentId, Long viewerId, int limit);
-
     /** Tải file của tài liệu. */
     DownloadPayload download(Long documentId, Long fileId, Long userId);
 
@@ -63,9 +60,6 @@ public interface DocumentService {
 
     void bookmark(Long userId, Long documentId, boolean saved);
 
-    /** Admin cấp quyền đọc tài liệu có phí. */
-    void grant(Long documentId, Long userId);
-
     // ===================== Đăng tải và quản lý =====================
 
     DocumentSummary upload(Long userId, UploadDocumentRequest request, MultipartFile file);
@@ -78,4 +72,7 @@ public interface DocumentService {
 
     /** Admin duyệt tài liệu: APPROVE, REJECT, HIDE, RESTORE. */
     ManagedDocument review(Long adminId, Long id, String action, String note, Long version);
+
+    /** Admin đổi nhanh Miễn phí/Pro và nổi bật ngay trong danh sách (null = giữ nguyên). */
+    ManagedDocument flags(Long adminId, Long id, String accessType, Boolean featured, Long version);
 }

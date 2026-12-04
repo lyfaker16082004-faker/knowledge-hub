@@ -19,7 +19,6 @@ import java.util.zip.ZipFile;
 
 import org.apache.poi.poifs.filesystem.DirectoryNode;
 import org.apache.poi.poifs.filesystem.POIFSFileSystem;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -42,13 +41,11 @@ import com.knowledge.app.config.StoragePaths;
 public class PrivateDocumentStorage {
 
     private static final long MAX_FILE_SIZE = AppConstants.MAX_DOCUMENT_SIZE; // 20 MB
-    private static final long MAX_UNZIPPED_SIZE = 100L * 1024 * 1024;     // 100 MB sau khi giải nén
+    private static final long MAX_UNZIPPED_SIZE = 100L * 1024 * 1024; // 100 MB sau khi giải nén
     private static final int MAX_ZIP_ENTRIES = 5000;
 
     // Tên file đã lưu có dạng: upload-<uuid>.<đuôi>
     private static final String UPLOADED_KEY_PATTERN = "upload-[a-f0-9-]{36}[.](pdf|ppt|pptx|docx|md|txt|zip|rar)";
-    // File mẫu có sẵn trong thư mục resources/library
-    private static final String SAMPLE_KEY_PATTERN = "[a-z0-9-]+[.]md";
 
     private final Path directory;
 
@@ -147,24 +144,24 @@ public class PrivateDocumentStorage {
     /** Chỉ cho phép một số loại file. */
     private String getContentType(String extension) {
         switch (extension) {
-            case "pdf":
-                return "application/pdf";
-            case "ppt":
-                return "application/vnd.ms-powerpoint";
-            case "pptx":
-                return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
-            case "docx":
-                return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            case "md":
-                return "text/markdown; charset=UTF-8";
-            case "txt":
-                return "text/plain; charset=UTF-8";
-            case "zip":
-                return "application/zip";
-            case "rar":
-                return "application/vnd.rar";
-            default:
-                throw invalid("Chỉ hỗ trợ PDF, PPT/PPTX, DOCX, Markdown, TXT, ZIP và RAR");
+        case "pdf":
+            return "application/pdf";
+        case "ppt":
+            return "application/vnd.ms-powerpoint";
+        case "pptx":
+            return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+        case "docx":
+            return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        case "md":
+            return "text/markdown; charset=UTF-8";
+        case "txt":
+            return "text/plain; charset=UTF-8";
+        case "zip":
+            return "application/zip";
+        case "rar":
+            return "application/vnd.rar";
+        default:
+            throw invalid("Chỉ hỗ trợ PDF, PPT/PPTX, DOCX, Markdown, TXT, ZIP và RAR");
         }
     }
 
@@ -227,7 +224,6 @@ public class PrivateDocumentStorage {
 
     public byte[] read(String key) {
         try {
-            // Trường hợp 1: file người dùng đã tải lên
             if (key.matches(UPLOADED_KEY_PATTERN)) {
                 Path target = directory.resolve(key).normalize();
                 boolean unavailable = !target.startsWith(directory)
@@ -237,13 +233,6 @@ public class PrivateDocumentStorage {
                     throw invalid("Tệp không khả dụng");
                 }
                 return Files.readAllBytes(target);
-            }
-
-            // Trường hợp 2: file mẫu có sẵn trong resources
-            if (key.matches(SAMPLE_KEY_PATTERN)) {
-                try (InputStream stream = new ClassPathResource("library/" + key).getInputStream()) {
-                    return stream.readAllBytes();
-                }
             }
         } catch (IOException e) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Tệp tài liệu tạm thời không khả dụng");

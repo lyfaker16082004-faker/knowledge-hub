@@ -75,8 +75,8 @@ public class PostServiceImpl implements PostService {
             SELECT p.id, p.post_type, p.title, p.summary,
                    SUBSTRING(p.content, 1, 600) AS body,
                    p.published_at, p.updated_at, p.version,
-                   u.id AS author_id, u.username, pr.display_name, pr.avatar_url,
-                   (SELECT MIN(pc.category_id) FROM post_categories pc WHERE pc.post_id = p.id) AS category_id,
+                   u.id AS author_id, u.username, u.display_name, u.avatar_url,
+                   p.category_id,
                    (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS likes,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = 'VISIBLE') AS comment_count,
                    (SELECT COUNT(*) FROM post_views v WHERE v.post_id = p.id) AS views,
@@ -87,7 +87,6 @@ public class PostServiceImpl implements PostService {
     private static final String POST_FROM = """
              FROM posts p
             JOIN users u ON u.id = p.author_id
-            LEFT JOIN user_profiles pr ON pr.user_id = u.id
             WHERE
             """;
 
@@ -133,31 +132,30 @@ public class PostServiceImpl implements PostService {
         whereParams.add(me);
 
         switch (tab) {
-            case "following":
-                where.append(" AND EXISTS (SELECT 1 FROM user_follows f2"
-                        + " WHERE f2.following_id = p.author_id AND f2.follower_id = ?)");
-                whereParams.add(me);
-                break;
-            case "saved":
-                where.append(" AND EXISTS (SELECT 1 FROM bookmarks b2 WHERE b2.post_id = p.id AND b2.user_id = ?)");
-                whereParams.add(me);
-                break;
-            case "mine":
-                where.append(" AND p.author_id = ?");
-                whereParams.add(me);
-                break;
-            case "unanswered":
-                where.append(" AND p.post_type = 'QUESTION'"
-                        + " AND NOT EXISTS (SELECT 1 FROM comments c2"
-                        + " WHERE c2.post_id = p.id AND c2.status = 'VISIBLE')");
-                break;
-            default:
-                break;
+        case "following":
+            where.append(" AND EXISTS (SELECT 1 FROM user_follows f2"
+                    + " WHERE f2.following_id = p.author_id AND f2.follower_id = ?)");
+            whereParams.add(me);
+            break;
+        case "saved":
+            where.append(" AND EXISTS (SELECT 1 FROM bookmarks b2 WHERE b2.post_id = p.id AND b2.user_id = ?)");
+            whereParams.add(me);
+            break;
+        case "mine":
+            where.append(" AND p.author_id = ?");
+            whereParams.add(me);
+            break;
+        case "unanswered":
+            where.append(" AND p.post_type = 'QUESTION'"
+                    + " AND NOT EXISTS (SELECT 1 FROM comments c2"
+                    + " WHERE c2.post_id = p.id AND c2.status = 'VISIBLE')");
+            break;
+        default:
+            break;
         }
 
         if (categoryId != null) {
-            where.append(" AND EXISTS (SELECT 1 FROM post_categories pc2"
-                    + " WHERE pc2.post_id = p.id AND pc2.category_id = ?)");
+            where.append(" AND p.category_id = ?");
             whereParams.add(categoryId);
         }
 
@@ -270,10 +268,9 @@ public class PostServiceImpl implements PostService {
 
         // Số bài viết công khai của từng chủ đề
         String categorySql = "SELECT c.id, c.name,"
-                + " (SELECT COUNT(*) FROM post_categories pc"
-                + "  JOIN posts p ON p.id = pc.post_id"
+                + " (SELECT COUNT(*) FROM posts p"
                 + "  JOIN users u ON u.id = p.author_id"
-                + "  WHERE pc.category_id = c.id AND " + publicPost + ") AS n"
+                + "  WHERE p.category_id = c.id AND " + publicPost + ") AS n"
                 + " FROM categories c WHERE c.active = true"
                 + " ORDER BY n DESC, c.sort_order, c.name";
         List<CountItem> categories = jdbcTemplate.query(categorySql,
@@ -294,12 +291,12 @@ public class PostServiceImpl implements PostService {
                 thirtyDaysAgo);
 
         // 5 thành viên tích cực nhất (số bài + số bình luận trong 30 ngày)
-        String memberSql = "SELECT u.id, u.username, pr.display_name, pr.avatar_url,"
+        String memberSql = "SELECT u.id, u.username, u.display_name, u.avatar_url,"
                 + " (SELECT COUNT(*) FROM posts p WHERE p.author_id = u.id"
                 + "  AND p.status = 'PUBLISHED' AND p.published_at >= ?)"
                 + " + (SELECT COUNT(*) FROM comments c WHERE c.author_id = u.id"
                 + "  AND c.status = 'VISIBLE' AND c.created_at >= ?) AS n"
-                + " FROM users u LEFT JOIN user_profiles pr ON pr.user_id = u.id"
+                + " FROM users u"
                 + " WHERE u.status = 'ACTIVE' ORDER BY n DESC, u.id LIMIT 5";
         List<ActiveMember> allMembers = jdbcTemplate.query(memberSql, (rs, rowNumber) -> {
             String name = rs.getString("display_name");
@@ -344,9 +341,9 @@ public class PostServiceImpl implements PostService {
         post.setStatus(PostStatus.PUBLISHED.name());
         post.setVisibility(PostVisibility.PUBLIC.name());
         post.setPublishedAt(TimeUtils.now());
+        post.setCategory(category);
         postRepository.saveAndFlush(post);
 
-        insertPostCategory(post.getId(), category.getId());
         saveTags(post.getId(), tags);
 
         return detail(post.getId(), userId, false, null);
@@ -369,12 +366,10 @@ public class PostServiceImpl implements PostService {
         post.setTitle(title.trim());
         post.setContent(content.trim());
         post.setSummary(makeExcerpt(content, 300));
+        post.setCategory(category);
         postRepository.saveAndFlush(post);
 
-        // Xoá chủ đề và nhãn cũ rồi thêm lại
-        jdbcTemplate.update("DELETE FROM post_categories WHERE post_id = ?", postId);
-        insertPostCategory(postId, category.getId());
-
+        // Xoá nhãn cũ rồi thêm lại
         jdbcTemplate.update("DELETE FROM post_tags WHERE post_id = ?", postId);
         saveTags(postId, tags);
 
@@ -410,7 +405,8 @@ public class PostServiceImpl implements PostService {
                     "SELECT COUNT(*) FROM post_likes WHERE post_id = ? AND user_id = ?", postId, userId);
             if (existing == 0) {
                 jdbcTemplate.update("INSERT INTO post_likes (created_at, updated_at, version, post_id, user_id)"
-                        + " VALUES (?, ?, 0, ?, ?)", TimeUtils.nowTimestamp(), TimeUtils.nowTimestamp(), postId, userId);
+                        + " VALUES (?, ?, 0, ?, ?)", TimeUtils.nowTimestamp(), TimeUtils.nowTimestamp(), postId,
+                        userId);
             }
         } else {
             jdbcTemplate.update("DELETE FROM post_likes WHERE post_id = ? AND user_id = ?", postId, userId);
@@ -431,7 +427,8 @@ public class PostServiceImpl implements PostService {
                     "SELECT COUNT(*) FROM bookmarks WHERE post_id = ? AND user_id = ?", postId, userId);
             if (existing == 0) {
                 jdbcTemplate.update("INSERT INTO bookmarks (created_at, updated_at, version, user_id, post_id)"
-                        + " VALUES (?, ?, 0, ?, ?)", TimeUtils.nowTimestamp(), TimeUtils.nowTimestamp(), userId, postId);
+                        + " VALUES (?, ?, 0, ?, ?)", TimeUtils.nowTimestamp(), TimeUtils.nowTimestamp(), userId,
+                        postId);
             }
         } else {
             jdbcTemplate.update("DELETE FROM bookmarks WHERE post_id = ? AND user_id = ?", postId, userId);
@@ -556,11 +553,6 @@ public class PostServiceImpl implements PostService {
     // PHẦN 6: GHI DỮ LIỆU PHỤ
     // =========================================================
 
-    private void insertPostCategory(Long postId, Long categoryId) {
-        jdbcTemplate.update("INSERT INTO post_categories (created_at, updated_at, version, post_id, category_id)"
-                + " VALUES (?, ?, 0, ?, ?)", TimeUtils.nowTimestamp(), TimeUtils.nowTimestamp(), postId, categoryId);
-    }
-
     /**
      * Ghi nhận lượt xem:
      * - Người đã đăng nhập: mỗi người chỉ tính 1 lượt cho mỗi bài
@@ -669,12 +661,12 @@ public class PostServiceImpl implements PostService {
         }
 
         String flat = text
-                .replaceAll("```[\\s\\S]*?```", " ")                        // Bỏ khối code
-                .replaceAll("!\\[[^\\]]*]\\([^)]*\\)", " [Ảnh] ")              // ![mô tả](url) -> [Ảnh]
-                .replaceAll("\\[([^\\]]*)]\\([^)]*\\)", "$1")                  // [chữ](url)   -> chữ
+                .replaceAll("```[\\s\\S]*?```", " ") // Bỏ khối code
+                .replaceAll("!\\[[^\\]]*]\\([^)]*\\)", " [Ảnh] ") // ![mô tả](url) -> [Ảnh]
+                .replaceAll("\\[([^\\]]*)]\\([^)]*\\)", "$1") // [chữ](url)   -> chữ
                 .replaceAll("(?m)^\\s{0,3}(#{1,6}|>|[-*+]|\\d+[.)])\\s+", "") // Bỏ #, >, -, 1. ở đầu dòng
-                .replaceAll("\\*\\*|__|`", "")                                // Bỏ **, __, `
-                .replaceAll("\\s+", " ")                                      // Gộp khoảng trắng
+                .replaceAll("\\*\\*|__|`", "") // Bỏ **, __, `
+                .replaceAll("\\s+", " ") // Gộp khoảng trắng
                 .trim();
 
         if (flat.length() <= maxLength) {

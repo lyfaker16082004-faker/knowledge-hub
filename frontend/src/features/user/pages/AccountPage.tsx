@@ -122,6 +122,20 @@ export default function AccountPage({ user, onChanged, onProfileSaved }: Props) 
               <dd>{user.organization?.facultyName || 'Không chọn khoa'}</dd>
             </div>
             <div>
+              <dt>Gói tài khoản</dt>
+              <dd>
+                {user.pro ? (
+                  <>
+                    <span className="pro-badge">PRO</span> đến {dateLabel(user.proUntil)}
+                  </>
+                ) : (
+                  <>
+                    Thường · <a href="#pro">Nâng cấp Pro</a>
+                  </>
+                )}
+              </dd>
+            </div>
+            <div>
               <dt>Ngày tham gia</dt>
               <dd>{dateLabel(user.createdAt)}</dd>
             </div>

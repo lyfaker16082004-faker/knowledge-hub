@@ -106,9 +106,9 @@ export default function OrganizationsPage() {
         editor.kind === "school"
           ? { name: String(form.get("name")).trim(), type: form.get("type") }
           : {
-              name: String(form.get("name")).trim(),
-              institutionId: Number(form.get("institutionId")),
-            },
+            name: String(form.get("name")).trim(),
+            institutionId: Number(form.get("institutionId")),
+          },
       );
       setEditor(null);
       schools.refresh();

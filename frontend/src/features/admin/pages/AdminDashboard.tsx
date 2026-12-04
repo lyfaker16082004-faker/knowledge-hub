@@ -1,12 +1,22 @@
 import type { Account } from "../../auth/types";
 import Icon from "../../../shared/components/ui/Icon";
+import { useState } from "react";
 import { useRemote } from "../../../shared/hooks/useRemote";
+import type { ProStats, TopDownloads } from "../types";
+import { money } from "../types";
 import type {
   CatalogueStats,
   ManagedDocument,
   PageData,
 } from "../../documents/types";
 import { coverFor } from "../../documents/components/LibraryUI";
+import {
+  WeatherChip,
+  dayPart,
+  describeWeather,
+  greeting,
+  useWeather,
+} from "../../documents/components/HomeWeather";
 import {
   Card,
   EmptyState,
@@ -45,13 +55,16 @@ export default function AdminDashboard({ user }: { user: Account }) {
     "/admin/documents?status=PENDING&size=5",
   );
   const stats = useRemote<CatalogueStats>("/documents/stats");
+  const pro = useRemote<ProStats>("/admin/pro/stats");
+  const [days, setDays] = useState(7);
+  const top = useRemote<TopDownloads>(`/admin/documents/top-downloads?days=${days}&limit=6`);
   const counts = {
     PUBLISHED: useStatusCount("PUBLISHED"),
     PENDING: pending,
     REJECTED: useStatusCount("REJECTED"),
     ARCHIVED: useStatusCount("ARCHIVED"),
   } as Record<string, { data: PageData<ManagedDocument> | null }>;
-  const failed = [users, documents, pending, stats].some(
+  const failed = [users, documents, pending, stats, pro].some(
     (resource) => resource.error,
   );
   const totalForBars = statusBars.reduce(
@@ -94,6 +107,20 @@ export default function AdminDashboard({ user }: { user: Account }) {
       hint: pendingTotal ? "Cần bạn xem xét" : "Đã xử lý hết",
     },
   ];
+  // Hàng số liệu Pro & doanh thu
+  const p = pro.data;
+  const revenue = [
+    { label: "Tài khoản Pro", value: p ? p.proUsers.toLocaleString("vi-VN") : "—", icon: "spark", tone: "violet", hint: "Đang còn hạn" },
+    { label: "Doanh thu tháng này", value: p ? money(p.revenueThisMonth) : "—", icon: "chart", tone: "green", hint: "Đơn VNPAY đã thanh toán" },
+    { label: "Tổng doanh thu", value: p ? money(p.revenueTotal) : "—", icon: "download", tone: "blue", hint: "Từ trước tới nay" },
+    {
+      label: "Đơn thành công / lỗi",
+      value: p ? `${p.succeeded} / ${p.failed}` : "—",
+      icon: "check",
+      tone: "amber",
+      hint: p ? `${p.pending} đơn đang chờ thanh toán` : "",
+    },
+  ];
   const today = new Date().toLocaleDateString("vi-VN", {
     weekday: "long",
     day: "numeric",
@@ -101,11 +128,26 @@ export default function AdminDashboard({ user }: { user: Account }) {
     year: "numeric",
   });
 
+  // Lời chào + thời tiết giống trang chủ người dùng (màu nền đổi theo buổi)
+  const weather = useWeather();
+  const part = dayPart();
+  const sky = weather ? describeWeather(weather.code, part) : null;
+  const art = sky ? sky.icon : part === "night" ? "🌙" : part === "evening" ? "🌇" : "☀️";
+
   return (
     <div className="adm-dashboard">
       <PageHeader
+        className={`adm-welcome mood-${part}${sky?.rainy ? " is-rainy" : ""}`}
+        before={
+          <>
+            <span className="home-welcome-art" aria-hidden="true">
+              {art}
+            </span>
+            <WeatherChip weather={weather} part={part} />
+          </>
+        }
         kicker={today}
-        title={`Xin chào, ${user.displayName || user.username}`}
+        title={`${greeting(part)}, ${user.displayName || user.username}`}
         description="Tình hình hệ thống hôm nay và những việc cần xử lý."
         actions={
           <>
@@ -132,6 +174,7 @@ export default function AdminDashboard({ user }: { user: Account }) {
               documents.refresh();
               pending.refresh();
               stats.refresh();
+              pro.refresh();
             }}
           >
             Thử lại
@@ -150,6 +193,22 @@ export default function AdminDashboard({ user }: { user: Account }) {
               <strong>
                 {m.value === undefined ? "—" : m.value.toLocaleString("vi-VN")}
               </strong>
+              <em>{m.hint}</em>
+            </span>
+            <Icon name="chevronRight" size={16} />
+          </a>
+        ))}
+      </div>
+
+      <div className="adm-kpis" aria-label="Pro và doanh thu">
+        {revenue.map((m) => (
+          <a className={`adm-kpi k-${m.tone}`} href="#admin/pro" key={m.label}>
+            <span className="adm-kpi-icon">
+              <Icon name={m.icon} size={20} />
+            </span>
+            <span className="adm-kpi-body">
+              <small>{m.label}</small>
+              <strong>{m.value}</strong>
               <em>{m.hint}</em>
             </span>
             <Icon name="chevronRight" size={16} />
@@ -249,6 +308,53 @@ export default function AdminDashboard({ user }: { user: Account }) {
                 </li>
               ))}
             </ul>
+          </Card>
+          <Card
+            title="Tải nhiều nhất"
+            count={top.data ? `${top.data.total} lượt` : "…"}
+            actions={
+              <div className="adm-tabs small" role="tablist" aria-label="Khoảng thời gian">
+                {[
+                  [7, "Tuần"],
+                  [30, "Tháng"],
+                  [0, "Tất cả"],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    role="tab"
+                    aria-selected={days === value}
+                    onClick={() => setDays(value as number)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            {top.loading && !top.data ? (
+              <LoadingRows rows={3} />
+            ) : !top.data?.items.length ? (
+              <EmptyState
+                icon="download"
+                title="Chưa có lượt tải"
+                text={days ? `Không có lượt tải nào trong ${days} ngày qua.` : "Chưa ai tải tài liệu."}
+              />
+            ) : (
+              <ol className="adm-top-list">
+                {top.data.items.map((item) => (
+                  <li key={item.id}>
+                    <div>
+                      <strong title={item.title}>{item.title}</strong>
+                      <small>
+                        {item.category || "Không rõ chủ đề"} · {item.accessType === "PRO" ? "Pro" : "Miễn phí"} ·{" "}
+                        {item.uniqueUsers} người tải
+                      </small>
+                    </div>
+                    <b>{item.downloads}</b>
+                  </li>
+                ))}
+              </ol>
+            )}
           </Card>
           <Card title="Lối tắt">
             <div className="adm-shortcuts">

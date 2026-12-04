@@ -8,7 +8,8 @@ import java.time.LocalDateTime;
  * Bảng bookmarks: bài viết mà người dùng đã lưu.
  */
 @Entity
-@Table(name = "bookmarks", uniqueConstraints = {@UniqueConstraint(columnNames = {"user_id", "post_id"})})
+@Table(name = "bookmarks", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_bookmarks_0", columnNames = { "user_id", "post_id" }) })
 public class Bookmark extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
@@ -18,8 +19,19 @@ public class Bookmark extends BaseEntity {
     @JoinColumn(name = "post_id", nullable = false)
     private Post post;
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
-    public Post getPost() { return post; }
-    public void setPost(Post post) { this.post = post; }
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
+
+    public Post getPost() {
+        return post;
+    }
+
+    public void setPost(Post post) {
+        this.post = post;
+    }
 }

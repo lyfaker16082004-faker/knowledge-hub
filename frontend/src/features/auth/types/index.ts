@@ -20,6 +20,8 @@ export interface Account {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  pro: boolean; // Đang là tài khoản Pro (còn hạn)
+  proUntil: string | null; // Hạn Pro
 }
 /** Một trang danh sách tài khoản (màn hình quản trị). */
 export interface AccountPage {

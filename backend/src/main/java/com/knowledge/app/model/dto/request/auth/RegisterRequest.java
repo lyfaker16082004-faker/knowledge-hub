@@ -11,14 +11,11 @@ import jakarta.validation.constraints.Size;
  * username có thể bỏ trống (hệ thống sẽ tự sinh).
  */
 public record RegisterRequest(
-        @Pattern(regexp = "[a-zA-Z0-9_.-]{3,50}", message = "Tên đăng nhập gồm 3–50 chữ, số hoặc _ . -")
-        String username,
+        @Pattern(regexp = "[a-zA-Z0-9_.-]{3,50}", message = "Tên đăng nhập gồm 3–50 chữ, số hoặc _ . -") String username,
 
-        @NotBlank @Email @Size(max = 254)
-        String email,
+        @NotBlank @Email @Size(max = 254) String email,
 
-        @NotBlank @Size(min = 8, max = 72)
-        String password,
+        @NotBlank @Size(min = 8, max = 72) String password,
 
         @Positive Long institutionId,
         @Positive Long facultyId) {

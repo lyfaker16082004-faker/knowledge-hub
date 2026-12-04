@@ -1,6 +1,5 @@
 package com.knowledge.app.model.entity;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -15,6 +14,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * Tài liệu trong thư viện (bảng "documents").
@@ -25,7 +25,8 @@ import jakarta.persistence.Table;
  *   Bất kỳ -> DELETED (đã xoá mềm)
  */
 @Entity
-@Table(name = "documents")
+@Table(name = "documents", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_documents_slug", columnNames = { "slug" }) })
 public class Document extends BaseEntity {
 
     // ===================== Thông tin cơ bản =====================
@@ -54,16 +55,10 @@ public class Document extends BaseEntity {
     @Column(name = "featured", nullable = false)
     private Boolean featured; // Tài liệu nổi bật
 
-    // ===================== Giá =====================
+    // ===================== Quyền tải =====================
 
     @Column(name = "access_type", nullable = false, length = 10)
-    private String accessType; // FREE hoặc PAID
-
-    @Column(name = "price", nullable = false, precision = 12, scale = 2)
-    private BigDecimal price;
-
-    @Column(name = "currency", nullable = false, length = 3)
-    private String currency;
+    private String accessType; // FREE (ai cũng tải) hoặc PRO (chỉ tài khoản Pro)
 
     // ===================== Trạng thái và kiểm duyệt =====================
 
@@ -107,9 +102,7 @@ public class Document extends BaseEntity {
 
     /** Nhiều tài liệu - nhiều nhãn, lưu qua bảng trung gian "document_tags". */
     @ManyToMany
-    @JoinTable(name = "document_tags",
-            joinColumns = @JoinColumn(name = "document_id"),
-            inverseJoinColumns = @JoinColumn(name = "tag_id"))
+    @JoinTable(name = "document_tags", joinColumns = @JoinColumn(name = "document_id"), inverseJoinColumns = @JoinColumn(name = "tag_id"))
     private Set<Tag> tags = new LinkedHashSet<>();
 
     // ===================== Getter / Setter =====================
@@ -184,22 +177,6 @@ public class Document extends BaseEntity {
 
     public void setAccessType(String accessType) {
         this.accessType = accessType;
-    }
-
-    public BigDecimal getPrice() {
-        return price;
-    }
-
-    public void setPrice(BigDecimal price) {
-        this.price = price;
-    }
-
-    public String getCurrency() {
-        return currency;
-    }
-
-    public void setCurrency(String currency) {
-        this.currency = currency;
     }
 
     public String getStatus() {

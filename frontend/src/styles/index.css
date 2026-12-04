@@ -1,0 +1,24 @@
+/*
+ * Điểm nạp CSS duy nhất của ứng dụng (import trong main.tsx).
+ * Thứ tự: giao diện chung -> bố cục -> từng trang.
+ */
+/* Font chữ (phải đứng trước mọi quy tắc khác, nếu không trình duyệt sẽ bỏ qua) */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
+
+@import './base/base.css';
+
+@import './layout/side-rail.css';
+@import './layout/admin.css';
+@import './layout/greeting.css';
+
+@import './pages/home.css';
+@import './pages/library.css';
+@import './pages/document.css';
+@import './pages/community.css';
+@import './pages/admin-community.css';
+@import './pages/pro.css';
+@import './pages/admin-extra.css';
+
+/* Chế độ tối (chỉ áp dụng khi <html data-theme="dark">) */
+@import './theme/dark.css';
+@import './theme/dark-fix.css';

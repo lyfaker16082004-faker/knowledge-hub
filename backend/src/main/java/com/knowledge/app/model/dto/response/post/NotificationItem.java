@@ -10,9 +10,9 @@ public record NotificationItem(
         Long commentId,
         Long postId,
         String postTitle,
-        String kind,            // COMMENT = bình luận bài của tôi, REPLY = trả lời bình luận của tôi
-        Author actor,           // Người bình luận
-        String excerpt,         // Đoạn đầu nội dung bình luận
+        String kind, // COMMENT = bình luận bài của tôi, REPLY = trả lời bình luận của tôi
+        Author actor, // Người bình luận
+        String excerpt, // Đoạn đầu nội dung bình luận
         LocalDateTime createdAt,
         boolean unread) {
 

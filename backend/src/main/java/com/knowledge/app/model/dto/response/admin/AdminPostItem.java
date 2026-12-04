@@ -7,10 +7,10 @@ import java.util.List;
 /** Một bài viết Hỏi đáp trong màn hình quản trị (mọi trạng thái). */
 public record AdminPostItem(
         Long id,
-        String type,            // QUESTION | ARTICLE
+        String type, // QUESTION | ARTICLE
         String title,
         String excerpt,
-        String status,          // PUBLISHED | REJECTED (admin ẩn) | ARCHIVED (tác giả xoá)
+        String status, // PUBLISHED | REJECTED (admin ẩn) | ARCHIVED (tác giả xoá)
         String visibility,
         Author author,
         String category,

@@ -10,7 +10,7 @@
 - **Cộng đồng:** hồ sơ công khai, theo dõi/bỏ theo dõi, danh sách người theo dõi và bảng tin bài viết đã xuất bản.
 - **Quản trị riêng với sidebar:** quản lý người dùng, xem chi tiết, phân quyền, đặt lại mật khẩu, xóa mềm CRUD trường/khoa và quản trị/duyệt kho tài liệu.
 
-Sprint 1 và Sprint 2 đã hoàn thiện. Luồng tạo/sửa bài hỏi đáp, bình luận, bình chọn, thanh toán trực tuyến, xác minh/khôi phục mật khẩu qua email và mô hình AI chưa được triển khai. Tài liệu có phí hiện dùng quyền truy cập do quản trị viên cấp, chưa có cổng thanh toán.
+Sprint 1 và Sprint 2 đã hoàn thiện. Luồng tạo/sửa bài hỏi đáp, bình luận, bình chọn, thanh toán trực tuyến, xác minh/khôi phục mật khẩu qua email và mô hình AI chưa được triển khai. Tài liệu chia hai loại: Miễn phí (ai đăng nhập cũng tải) và Pro (chỉ tài khoản Pro). Tài khoản lên Pro bằng cách mua gói tháng (29.000đ) hoặc năm (290.000đ) qua VNPAY sandbox; hướng dẫn tích hợp ở `docs/vnpay-huong-dan.docx`.
 
 ## Công nghệ và yêu cầu
 
@@ -18,7 +18,7 @@ Sprint 1 và Sprint 2 đã hoàn thiện. Luồng tạo/sửa bài hỏi đáp, 
 |---|---|
 | Backend | Java 21+, Spring Boot 4, Spring Security, Spring Data JPA |
 | Frontend | React 19, TypeScript, Vite; Node.js 22.12+ và npm |
-| Database | MySQL 8.0.16+, Flyway migrations |
+| Database | MySQL 8.0.16+, bảng do Hibernate (JPA) tạo từ các class `@Entity` |
 | Xác thực | JWT HS256, BCrypt, vai trò ADMIN / MODERATOR / USER |
 | Kiểm thử | Kiểm thử thủ công trên giao diện (không dùng test tự động) |
 
@@ -33,7 +33,7 @@ knowledge-hub/
 │   ├── storage/              # (không commit) dữ liệu: documents/, avatars/, backups/
 │   ├── src/main/java/        # Controller, service, repository, entity, security
 │   ├── src/main/resources/
-│   │   └── db/migration/     # Flyway V1–V10
+│   │   └── application*.properties  # cấu hình: chung / dev / prod
 ├── frontend/                 # React + TypeScript + Vite
 │   └── src/                  # Giao diện người dùng và quản trị
 ├── docs/                     # API, kiến trúc, schema và nghiệm thu
@@ -61,7 +61,23 @@ CREATE DATABASE IF NOT EXISTS knowledge_hub
   COLLATE utf8mb4_unicode_ci;
 ```
 
-Dùng tài khoản MySQL của bạn có quyền tạo/sửa bảng trong database này. Backend tự chạy Flyway để tạo schema và dữ liệu mẫu khi khởi động lần đầu; Hibernate kiểm tra schema bằng `ddl-auto=validate`.
+(Bước này có thể bỏ qua: ở môi trường dev, nếu chưa có database thì MySQL tự tạo.)
+
+Dùng tài khoản MySQL có quyền tạo/sửa bảng. Khi backend khởi động lần đầu:
+1. **Hibernate tự tạo các bảng** theo các class `@Entity` (`ddl-auto: update`).
+2. `DatabaseInitializer` tạo chỉ mục FULLTEXT cho tìm kiếm và tự thêm dữ liệu bắt buộc bằng class `InitialData` (vai trò, chủ đề, môn học, trường/khoa). Từ lần sau sẽ tự bỏ qua.
+
+### Môi trường dev và prod
+
+| | **dev** (mặc định, máy cá nhân) | **prod** (server thật) |
+|---|---|---|
+| Bật bằng | không cần làm gì | `SPRING_PROFILES_ACTIVE=prod` |
+| File cấu hình | `application-dev.properties` | `application-prod.properties` |
+| Bảng database | Hibernate tự tạo / cập nhật (`update`) | Hibernate chỉ kiểm tra (`validate`), không tự sửa bảng |
+| Tài khoản MySQL | mặc định `root`, mật khẩu ghi trong `backend/config/application-dev.properties` | bắt buộc đặt `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+| Khóa JWT | tự sinh vào `backend/config/jwt-secret.key` | bắt buộc đặt `APP_JWT_SECRET` |
+
+Cấu hình dùng chung cho cả hai nằm trong `application.properties` (có giải thích các lựa chọn `ddl-auto`). Lần đầu triển khai prod trên database trống: chạy một lần với `DDL_AUTO=update` để Hibernate tạo bảng, sau đó bỏ biến này.
 
 ### 2. Cấu hình và chạy backend
 
@@ -88,10 +104,10 @@ chmod +x mvnw
 Backend mặc định chạy tại `http://localhost:8080`, profile `dev`. Các biến phải được đặt trong terminal chạy backend. Nếu MySQL dùng host/port/database khác, đặt thêm `DB_URL`:
 
 ```text
-jdbc:mysql://localhost:3306/knowledge_hub?serverTimezone=Asia/Bangkok&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci
+jdbc:mysql://localhost:3306/knowledge_hub?createDatabaseIfNotExist=true&serverTimezone=Asia/Bangkok&characterEncoding=UTF-8&connectionCollation=utf8mb4_unicode_ci
 ```
 
-`.env.example` chỉ là file tham khảo; **Spring Boot không tự đọc `.env`**. Có thể dùng file cấu hình local `backend/config/application-dev.properties` thay cho biến môi trường; thư mục `backend/config/` đã được `.gitignore` bỏ qua. Nếu file này tồn tại từ trước, kiểm tra các giá trị cấu hình trong đó khi đổi kết nối.
+`.env.example` chỉ là file tham khảo; **Spring Boot không tự đọc `.env`**. Có thể dùng file cấu hình local `backend/config/application-dev.properties` thay cho biến môi trường; thư mục `backend/config/` đã được `.gitignore` bỏ qua. Thanh toán Pro cần thêm `app.vnpay.tmn-code` và `app.vnpay.hash-secret` (thông tin sandbox VNPAY gửi qua email) vào file này, không ghi vào file nằm trong repo. Nếu file này tồn tại từ trước, kiểm tra các giá trị cấu hình trong đó khi đổi kết nối.
 
 ### 3. Chạy frontend
 
@@ -149,6 +165,9 @@ Thêm các đường dẫn sau vào địa chỉ frontend, ví dụ `http://loca
 | `/#admin/documents/new` | Thêm giáo trình chuẩn — ADMIN |
 | `/#admin/users` | Quản trị người dùng — ADMIN |
 | `/#admin/organizations` | Quản trị trường/khoa — ADMIN |
+| `/#admin/community` | Kiểm duyệt bài viết/bình luận: ẩn, khôi phục, xóa hẳn, lọc theo tác giả — ADMIN |
+| `/#admin/pro` | Đơn Pro: mọi đơn, lọc trạng thái, mã GD VNPAY, ngân hàng, doanh thu — ADMIN |
+| `/#admin/catalog` | Danh mục: chủ đề (thêm/sửa/ẩn/sắp xếp), môn học, thẻ (gộp/xóa) — ADMIN |
 
 Trang chủ, thư viện, giới thiệu và hồ sơ cộng đồng mở công khai. Tải/lưu tài liệu, theo dõi và thao tác cá nhân cần đăng nhập. Khu quản trị có sidebar riêng; quyền ADMIN được kiểm tra tại backend.
 
@@ -161,7 +180,9 @@ Xóa mềm chuyển tài khoản sang `DELETED`, giữ dữ liệu liên quan v�
 | `DB_URL` | MySQL local, database `knowledge_hub`; xem URL mẫu ở trên |
 | `DB_USERNAME`, `DB_PASSWORD` | Thông tin tài khoản MySQL |
 | `PORT` | `8080` — cổng backend |
+| `SPRING_PROFILES_ACTIVE` | `dev` — đặt `prod` khi chạy trên server |
 | `APP_JWT_SECRET` | Khóa Base64 ít nhất 32 byte; bắt buộc với profile `prod` |
+| `DDL_AUTO` | Chỉ dùng ở `prod`: mặc định `validate`; đặt `update` một lần khi database còn trống |
 | `APP_STORAGE_DIR` | `backend/storage` — thư mục gốc chứa `documents/` (file upload riêng tư) và `avatars/` (ảnh đại diện) |
 | `APP_DOCUMENTS_STORAGE_DIR`, `APP_AVATARS_STORAGE_DIR` | Tùy chọn: đặt riêng từng thư mục, ghi đè `APP_STORAGE_DIR` |
 | `VITE_PROXY_TARGET` | `http://localhost:8080` — backend đích của proxy Vite khi phát triển |
@@ -173,11 +194,10 @@ JWT có thời hạn 24 giờ, frontend lưu trong `sessionStorage` của tab. �
 
 ## Database và tài liệu
 
-Schema hiện có **26 bảng**, quản lý bằng **10 migration Flyway**. MySQL `utf8mb4` hỗ trợ tiếng Việt và emoji.
+Schema hiện có **23 bảng**, do **Hibernate** tạo từ các class `@Entity` trong `backend/src/main/java/com/knowledge/app/model/entity`. Mọi bảng dùng `utf8mb4` (xem `MySqlUnicodeDialect`) nên lưu được tiếng Việt và emoji.
 
 - [Schema và ERD](docs/database/schema.md)
-- [SQL cấu trúc và dữ liệu mẫu](docs/database/knowledge_hub.sql)
-- [Migration Flyway](backend/src/main/resources/db/migration)
+- [Dữ liệu khởi tạo](backend/src/main/java/com/knowledge/app/config/database/InitialData.java)
 - [Kiến trúc dự án](docs/architecture.md)
 - [API tài khoản, hồ sơ và cộng đồng](docs/accounts.md)
 - [Thư viện và quyền truy cập tài liệu](docs/library.md)
@@ -185,7 +205,7 @@ Schema hiện có **26 bảng**, quản lý bằng **10 migration Flyway**. MySQ
 - [Báo cáo nghiệm thu Sprint 2](docs/sprint2-review.md)
 - [Báo cáo nghiệm thu Sprint 1](docs/sprint1-review.md)
 
-Ưu tiên khởi tạo bằng Flyway khi chạy ứng dụng. File SQL độc lập phục vụ tham khảo/minh chứng schema; không import rồi chạy migration trên cùng database mới nếu chưa thiết lập baseline phù hợp. Không sửa các migration đã áp dụng.
+Muốn đổi cấu trúc bảng: sửa class `@Entity` tương ứng, ở dev Hibernate tự thêm cột / bảng mới khi khởi động lại. Lưu ý `update` không tự xóa hoặc đổi kiểu cột cũ; khi cần, tự chạy câu `ALTER TABLE` hoặc xóa database dev để tạo lại.
 
 ## Dữ liệu dùng chung cho team
 
@@ -266,7 +286,7 @@ Mở thư mục gốc repository trong VS Code. Nên cài Extension Pack for Jav
 
 Backend: chạy `mvnw package` bằng wrapper tương ứng hệ điều hành trong thư mục `backend`. Frontend: chạy `npm run build` trong `frontend`, kết quả tại `frontend/dist`.
 
-Khi triển khai, chọn profile `prod`, cấu hình MySQL, cung cấp `APP_JWT_SECRET` riêng và dùng HTTPS. Phục vụ frontend cùng origin với API, cấu hình reverse proxy `/api` tới backend và fallback về `index.html`. Build frontend không tự được đóng gói vào JAR. Giữ bền vững thư mục file upload/avatar và khóa JWT qua các lần triển khai.
+Khi triển khai, chọn profile `prod` (`SPRING_PROFILES_ACTIVE=prod`), cấu hình MySQL, cung cấp `APP_JWT_SECRET` riêng và dùng HTTPS. Lần đầu trên database trống đặt thêm `DDL_AUTO=update`. Phục vụ frontend cùng origin với API, cấu hình reverse proxy `/api` tới backend và fallback về `index.html`. Build frontend không tự được đóng gói vào JAR. Giữ bền vững thư mục file upload/avatar và khóa JWT qua các lần triển khai.
 
 ## Làm việc với IDE khác và Git
 

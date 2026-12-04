@@ -1,7 +1,5 @@
 package com.knowledge.app.service.user;
 
-import java.util.Optional;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,28 +9,24 @@ import com.knowledge.app.common.exception.ApiException;
 import com.knowledge.app.model.dto.request.user.UpdateProfileRequest;
 import com.knowledge.app.model.dto.response.user.OrganizationInfo;
 import com.knowledge.app.model.entity.User;
-import com.knowledge.app.model.entity.UserProfile;
-import com.knowledge.app.repository.UserProfileRepository;
 import com.knowledge.app.repository.UserRepository;
 import com.knowledge.app.service.organization.OrganizationService;
 
 /**
  * Quản lý hồ sơ cá nhân: tên hiển thị, giới thiệu, ảnh đại diện, trường/khoa.
+ * Các thông tin này nằm ngay trong bảng users (xem entity User, phần "Hồ sơ").
  */
 @Service
 @Transactional(readOnly = true)
 public class ProfileService {
 
-    private final UserProfileRepository userProfileRepository;
     private final UserRepository userRepository;
     private final OrganizationService organizationService;
     private final AvatarStorage avatarStorage;
 
-    public ProfileService(UserProfileRepository userProfileRepository,
-            UserRepository userRepository,
+    public ProfileService(UserRepository userRepository,
             OrganizationService organizationService,
             AvatarStorage avatarStorage) {
-        this.userProfileRepository = userProfileRepository;
         this.userRepository = userRepository;
         this.organizationService = organizationService;
         this.avatarStorage = avatarStorage;
@@ -42,23 +36,20 @@ public class ProfileService {
     public record ProfileDetails(String displayName, String bio, String avatarUrl) {
     }
 
-    /** Lấy thông tin hồ sơ. Nếu chưa có hồ sơ thì trả về các giá trị null. */
+    /** Lấy thông tin hồ sơ. */
     public ProfileDetails details(Long userId) {
-        Optional<UserProfile> profile = userProfileRepository.findByUserId(userId);
-        if (profile.isEmpty()) {
-            return new ProfileDetails(null, null, null);
-        }
-        UserProfile p = profile.get();
-        return new ProfileDetails(p.getDisplayName(), p.getBio(), p.getAvatarUrl());
+        User user = findUser(userId);
+        return new ProfileDetails(user.getDisplayName(), user.getBio(), user.getAvatarUrl());
     }
 
-    /** Lấy thông tin trường/khoa trong hồ sơ. Chưa có hồ sơ thì trả về null. */
+    /** Lấy thông tin trường/khoa trong hồ sơ (null nếu chưa chọn). */
     public OrganizationInfo organization(Long userId) {
-        Optional<UserProfile> profile = userProfileRepository.findByUserId(userId);
-        if (profile.isEmpty()) {
+        User user = userRepository.findWithOrganization(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản"));
+        if (user.getInstitution() == null) {
             return null;
         }
-        return organizationService.info(profile.get().getInstitution(), profile.get().getFaculty());
+        return organizationService.info(user.getInstitution(), user.getFaculty());
     }
 
     /** Kiểm tra trường/khoa có hợp lệ không (ném lỗi nếu sai). */
@@ -68,23 +59,17 @@ public class ProfileService {
 
     /**
      * Cập nhật ảnh đại diện.
-     * Ảnh cũ chỉ bị xoá nếu không còn hồ sơ nào dùng nó.
+     * Ảnh cũ chỉ bị xoá nếu không còn ai dùng nó.
      */
     @Transactional
     public void avatar(Long userId, MultipartFile file) {
-        UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
-        if (profile == null) {
-            profile = new UserProfile();
-            profile.setUser(userRepository.getReferenceById(userId));
-        }
+        User user = findUser(userId);
+        String oldAvatarUrl = user.getAvatarUrl();
 
-        String oldAvatarUrl = profile.getAvatarUrl();
+        user.setAvatarUrl(avatarStorage.save(file));
+        userRepository.saveAndFlush(user);
 
-        String newAvatarUrl = avatarStorage.save(file);
-        profile.setAvatarUrl(newAvatarUrl);
-        userProfileRepository.saveAndFlush(profile);
-
-        if (oldAvatarUrl != null && userProfileRepository.countByAvatarUrl(oldAvatarUrl) == 0) {
+        if (oldAvatarUrl != null && userRepository.countByAvatarUrl(oldAvatarUrl) == 0) {
             avatarStorage.deleteAfterCommit(oldAvatarUrl);
         }
     }
@@ -94,27 +79,24 @@ public class ProfileService {
      */
     @Transactional
     public void update(Long userId, UpdateProfileRequest request) {
-        OrganizationService.Selection organization =
-                organizationService.resolve(request.institutionId(), request.facultyId());
+        OrganizationService.Selection organization = organizationService.resolve(request.institutionId(),
+                request.facultyId());
 
-        // Lấy hồ sơ hiện có, chưa có thì tạo mới
-        UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
-        if (profile == null) {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản"));
-            profile = new UserProfile();
-            profile.setUser(user);
-        }
-
+        User user = findUser(userId);
         if (request.displayName() != null) {
-            profile.setDisplayName(request.displayName());
+            user.setDisplayName(request.displayName());
         }
         if (request.bio() != null) {
-            profile.setBio(request.bio());
+            user.setBio(request.bio());
         }
-        profile.setInstitution(organization.institution());
-        profile.setFaculty(organization.faculty());
+        user.setInstitution(organization.institution());
+        user.setFaculty(organization.faculty());
 
-        userProfileRepository.saveAndFlush(profile);
+        userRepository.saveAndFlush(user);
+    }
+
+    private User findUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy tài khoản"));
     }
 }

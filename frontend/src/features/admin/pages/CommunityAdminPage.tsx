@@ -17,13 +17,14 @@ import {
   shortDate,
   useAutoClear,
 } from '../components/AdminUI';
-import '../../../styles/community-admin.css';
 
 /*
  * Trang quản trị "Cộng đồng & Hỏi đáp" (#admin/community) - Sprint 3.
  * - 4 ô thống kê và các thẻ phổ biến
  * - Tab Bài viết: lọc, tìm, xem nhanh, ẩn / khôi phục
  * - Tab Bình luận: lọc, tìm, ẩn / khôi phục
+ * - Xóa hẳn bài viết / bình luận vi phạm (không khôi phục được)
+ * - Bấm vào tác giả để xem toàn bộ bài viết và bình luận của người đó
  *
  * Quy ước trạng thái (giống backend):
  * - Bài viết:  PUBLISHED (đang hiện) | REJECTED (admin ẩn) | ARCHIVED (tác giả đã xoá)
@@ -88,10 +89,13 @@ interface CommunityStats {
 
 type Tab = 'posts' | 'comments';
 
-// Một thao tác đang chờ xác nhận (ẩn hoặc khôi phục)
+// Một thao tác đang chờ xác nhận (ẩn, khôi phục hoặc xóa hẳn)
 type Confirm =
-  | { kind: 'post'; item: AdminPost; next: 'PUBLISHED' | 'REJECTED' }
-  | { kind: 'comment'; item: AdminComment; next: 'VISIBLE' | 'HIDDEN' };
+  | { kind: 'post'; item: AdminPost; next: 'PUBLISHED' | 'REJECTED' | 'DELETE' }
+  | { kind: 'comment'; item: AdminComment; next: 'VISIBLE' | 'HIDDEN' | 'DELETE' };
+
+// Đang lọc theo một tác giả
+type AuthorFilter = { id: number; name: string };
 
 const POST_STATUSES: Record<string, string> = {
   PUBLISHED: 'Đang hiển thị',
@@ -144,16 +148,30 @@ function useDebounced(value: string, ms = 350) {
   return current;
 }
 
-/** Ô tác giả: ảnh đại diện + tên + @username */
-function AuthorCell({ author }: { author: Author }) {
-  return (
-    <span className="adm-person static">
+/** Ô tác giả: ảnh đại diện + tên + @username. Bấm vào để xem mọi nội dung của người này. */
+function AuthorCell({ author, onPick }: { author: Author; onPick?: (author: Author) => void }) {
+  const body = (
+    <>
       <Avatar name={author.username} url={author.avatarUrl} />
       <span>
         <strong>{authorName(author)}</strong>
         <small>@{author.username}</small>
       </span>
-    </span>
+    </>
+  );
+  if (!onPick) {
+    return <span className="adm-person static">{body}</span>;
+  }
+  return (
+    <button
+      type="button"
+      className="adm-person"
+      data-tip="Xem bài của người này"
+      aria-label={`Xem mọi nội dung của ${authorName(author)}`}
+      onClick={() => onPick(author)}
+    >
+      {body}
+    </button>
   );
 }
 
@@ -167,9 +185,10 @@ type PostTableProps = {
   onPreview: (post: AdminPost) => void;
   onShowComments: (post: AdminPost) => void;
   onConfirm: (confirm: Confirm) => void;
+  onAuthor: (author: Author) => void;
 };
 
-function PostTable({ posts, loading, onPreview, onShowComments, onConfirm }: PostTableProps) {
+function PostTable({ posts, loading, onPreview, onShowComments, onConfirm, onAuthor }: PostTableProps) {
   return (
     <div className={loading ? 'adm-table-wrap is-loading' : 'adm-table-wrap'}>
       <table className="adm-table adm-community-table">
@@ -205,7 +224,7 @@ function PostTable({ posts, loading, onPreview, onShowComments, onConfirm }: Pos
               </td>
 
               <td data-label="Tác giả">
-                <AuthorCell author={p.author} />
+                <AuthorCell author={p.author} onPick={onAuthor} />
               </td>
 
               <td data-label="Tương tác">
@@ -256,6 +275,12 @@ function PostTable({ posts, loading, onPreview, onShowComments, onConfirm }: Pos
                       onClick={() => onConfirm({ kind: 'post', item: p, next: 'PUBLISHED' })}
                     />
                   )}
+                  <IconAction
+                    icon="trash"
+                    label="Xóa hẳn bài viết"
+                    tone="danger"
+                    onClick={() => onConfirm({ kind: 'post', item: p, next: 'DELETE' })}
+                  />
                 </div>
               </td>
             </tr>
@@ -270,9 +295,10 @@ type CommentTableProps = {
   comments: AdminComment[];
   loading: boolean;
   onConfirm: (confirm: Confirm) => void;
+  onAuthor: (author: Author) => void;
 };
 
-function CommentTable({ comments, loading, onConfirm }: CommentTableProps) {
+function CommentTable({ comments, loading, onConfirm, onAuthor }: CommentTableProps) {
   return (
     <div className={loading ? 'adm-table-wrap is-loading' : 'adm-table-wrap'}>
       <table className="adm-table adm-community-table">
@@ -309,7 +335,7 @@ function CommentTable({ comments, loading, onConfirm }: CommentTableProps) {
                 </td>
 
                 <td data-label="Tác giả">
-                  <AuthorCell author={c.author} />
+                  <AuthorCell author={c.author} onPick={onAuthor} />
                 </td>
 
                 <td data-label="Điểm">
@@ -343,6 +369,12 @@ function CommentTable({ comments, loading, onConfirm }: CommentTableProps) {
                         onClick={() => onConfirm({ kind: 'comment', item: c, next: 'VISIBLE' })}
                       />
                     )}
+                    <IconAction
+                      icon="trash"
+                      label="Xóa hẳn bình luận"
+                      tone="danger"
+                      onClick={() => onConfirm({ kind: 'comment', item: c, next: 'DELETE' })}
+                    />
                   </div>
                 </td>
               </tr>
@@ -377,12 +409,13 @@ export default function CommunityAdminPage() {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [preview, setPreview] = useState<AdminPost | null>(null);
   const [busy, setBusy] = useState(false);
+  const [authorFilter, setAuthorFilter] = useState<AuthorFilter | null>(null);
   useAutoClear(notice, () => setNotice(''));
 
   // Đổi bộ lọc thì quay về trang đầu
   useEffect(() => {
     setPage(0);
-  }, [q, status, type, tab, postFilter]);
+  }, [q, status, type, tab, postFilter, authorFilter]);
 
   // ----- Tải dữ liệu -----
   const stats = useRemote<CommunityStats>(`/admin/community/stats?_=${reload}`);
@@ -396,6 +429,10 @@ export default function CommunityAdminPage() {
     if (postFilter) {
       commentsUrl += `&postId=${postFilter.id}`;
     }
+  }
+  if (authorFilter) {
+    if (postsUrl) postsUrl += `&authorId=${authorFilter.id}`;
+    if (commentsUrl) commentsUrl += `&authorId=${authorFilter.id}`;
   }
   const posts = useRemote<PageData<AdminPost>>(postsUrl);
   const comments = useRemote<PageData<AdminComment>>(commentsUrl);
@@ -419,6 +456,13 @@ export default function CommunityAdminPage() {
     history.replaceState(null, '', url);
   }
 
+  /** Lọc theo một tác giả (giữ nguyên khi đổi tab Bài viết / Bình luận). */
+  function pickAuthor(author: Author) {
+    setAuthorFilter({ id: author.id, name: authorName(author) });
+    setDraft('');
+    setStatus('');
+  }
+
   function reloadAll() {
     setReload((n) => n + 1);
   }
@@ -431,15 +475,20 @@ export default function CommunityAdminPage() {
     setBusy(true);
     setActionError('');
     try {
-      let path = `/admin/community/comments/${confirm.item.id}/status`;
-      if (confirm.kind === 'post') {
-        path = `/admin/community/posts/${confirm.item.id}/status`;
-      }
-      await mutate(path, 'PUT', { status: confirm.next });
-
-      const isHiding = confirm.next === 'REJECTED' || confirm.next === 'HIDDEN';
+      const base = confirm.kind === 'post' ? '/admin/community/posts' : '/admin/community/comments';
       const what = confirm.kind === 'post' ? 'bài viết' : 'bình luận';
-      setNotice(`${isHiding ? 'Đã ẩn' : 'Đã khôi phục'} ${what}.`);
+      if (confirm.next === 'DELETE') {
+        const removed = await mutate<number | null>(`${base}/${confirm.item.id}`, 'DELETE');
+        setNotice(
+          confirm.kind === 'comment' && removed && removed > 1
+            ? `Đã xóa hẳn ${removed} bình luận (gồm các phản hồi bên dưới).`
+            : `Đã xóa hẳn ${what}.`,
+        );
+      } else {
+        await mutate(`${base}/${confirm.item.id}/status`, 'PUT', { status: confirm.next });
+        const isHiding = confirm.next === 'REJECTED' || confirm.next === 'HIDDEN';
+        setNotice(`${isHiding ? 'Đã ẩn' : 'Đã khôi phục'} ${what}.`);
+      }
 
       setConfirm(null);
       setPreview(null);
@@ -535,11 +584,17 @@ export default function CommunityAdminPage() {
         onPreview={setPreview}
         onShowComments={(p) => switchTab('comments', { id: String(p.id), title: p.title })}
         onConfirm={setConfirm}
+        onAuthor={pickAuthor}
       />
     );
   } else {
     tableContent = (
-      <CommentTable comments={comments.data?.content || []} loading={comments.loading} onConfirm={setConfirm} />
+      <CommentTable
+        comments={comments.data?.content || []}
+        loading={comments.loading}
+        onConfirm={setConfirm}
+        onAuthor={pickAuthor}
+      />
     );
   }
 
@@ -548,13 +603,21 @@ export default function CommunityAdminPage() {
   let confirmText = '';
   let confirmQuote = '';
   let isHiding = false;
+  let isDeleting = false;
   if (confirm) {
-    isHiding = confirm.next === 'REJECTED' || confirm.next === 'HIDDEN';
+    isDeleting = confirm.next === 'DELETE';
+    isHiding = isDeleting || confirm.next === 'REJECTED' || confirm.next === 'HIDDEN';
     const what = confirm.kind === 'post' ? 'bài viết' : 'bình luận';
-    confirmTitle = (isHiding ? 'Ẩn ' : 'Khôi phục ') + what + '?';
+    confirmTitle = (isDeleting ? 'Xóa hẳn ' : isHiding ? 'Ẩn ' : 'Khôi phục ') + what + '?';
     confirmQuote = confirm.kind === 'post' ? confirm.item.title : confirm.item.content;
 
-    if (!isHiding) {
+    if (isDeleting && confirm.kind === 'post') {
+      confirmText =
+        'Bài viết bị xóa khỏi cơ sở dữ liệu cùng toàn bộ bình luận, lượt thích, lượt xem, đánh dấu và thẻ của bài. Không thể khôi phục. Nếu chỉ muốn tạm gỡ, hãy dùng "Ẩn".';
+    } else if (isDeleting) {
+      confirmText =
+        'Bình luận bị xóa khỏi cơ sở dữ liệu cùng mọi phản hồi bên dưới và lượt bình chọn. Không thể khôi phục.';
+    } else if (!isHiding) {
       confirmText = 'Nội dung sẽ hiển thị lại cho thành viên như trước khi bị ẩn.';
     } else if (confirm.kind === 'post') {
       confirmText =
@@ -679,6 +742,15 @@ export default function CommunityAdminPage() {
           </div>
         </div>
 
+        {authorFilter && (
+          <div className="adm-filter-pill">
+            {tab === 'posts' ? 'Mọi bài viết của' : 'Mọi bình luận của'}: <strong>{authorFilter.name}</strong>
+            <button type="button" aria-label="Bỏ lọc theo tác giả" onClick={() => setAuthorFilter(null)}>
+              <Icon name="close" size={13} />
+            </button>
+          </div>
+        )}
+
         {tab === 'comments' && postFilter && (
           <div className="adm-filter-pill">
             Bình luận của bài: <strong>{postFilter.title}</strong>
@@ -704,8 +776,8 @@ export default function CommunityAdminPage() {
 
       <p className="adm-footnote">
         <Icon name="shield" size={14} />
-        Nội dung bị ẩn không còn xuất hiện với thành viên nhưng vẫn được lưu lại và có thể khôi phục. Nội dung do tác
-        giả tự xóa chỉ được xem.
+        Nội dung bị ẩn không còn xuất hiện với thành viên nhưng vẫn được lưu lại và có thể khôi phục. "Xóa hẳn" dành cho
+        nội dung vi phạm nặng và không hoàn tác được. Bấm vào tên tác giả để xem mọi bài của người đó.
       </p>
 
       {/* ===== Hộp thoại xem nhanh bài viết ===== */}
@@ -744,6 +816,10 @@ export default function CommunityAdminPage() {
                   Khôi phục
                 </button>
               )}
+              <button className="button danger" onClick={() => setConfirm({ kind: 'post', item: preview, next: 'DELETE' })}>
+                <Icon name="trash" size={16} />
+                Xóa hẳn
+              </button>
             </>
           }
         >
@@ -794,7 +870,7 @@ export default function CommunityAdminPage() {
                 Hủy
               </button>
               <button className={isHiding ? 'button danger' : 'button primary'} disabled={busy} onClick={applyConfirm}>
-                {busy ? 'Đang lưu…' : isHiding ? 'Ẩn nội dung' : 'Khôi phục'}
+                {busy ? 'Đang lưu…' : isDeleting ? 'Xóa hẳn' : isHiding ? 'Ẩn nội dung' : 'Khôi phục'}
               </button>
             </>
           }

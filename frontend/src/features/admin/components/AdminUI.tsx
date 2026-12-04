@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import Icon from "../../../shared/components/ui/Icon";
-import "../../../styles/admin.css";
 
 /*
  * Các thành phần giao diện dùng chung cho khu quản trị:
@@ -14,15 +13,22 @@ export function PageHeader({
   title,
   description,
   actions,
+  className = "",
+  before,
 }: {
   kicker?: string;
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Thêm class cho khung tiêu đề (ví dụ banner lời chào ở Tổng quan). */
+  className?: string;
+  /** Nội dung đặt trước dòng kicker (ví dụ ô thời tiết). */
+  before?: ReactNode;
 }) {
   return (
-    <header className="adm-page-header">
+    <header className={`adm-page-header ${className}`.trim()}>
       <div>
+        {before}
         {kicker && <span className="adm-kicker">{kicker}</span>}
         <h1>{title}</h1>
         {description && <p>{description}</p>}

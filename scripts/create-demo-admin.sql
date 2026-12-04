@@ -21,10 +21,10 @@ SET @admin_id = (SELECT id FROM users WHERE username = 'quantri');
 UPDATE users SET password_hash = @hash, status = 'ACTIVE', auth_version = auth_version + 1, updated_at = @now
 WHERE id = @admin_id;
 
--- Bước 3: hồ sơ
-INSERT INTO user_profiles (created_at, updated_at, version, user_id, display_name, bio)
-SELECT @now, @now, 0, @admin_id, 'Quản trị viên', 'Tài khoản quản trị dùng để chạy thử hệ thống.'
-WHERE NOT EXISTS (SELECT 1 FROM user_profiles WHERE user_id = @admin_id);
+-- Bước 3: hồ sơ (nằm ngay trong bảng users)
+UPDATE users SET display_name = COALESCE(display_name, 'Quản trị viên'),
+  bio = COALESCE(bio, 'Tài khoản quản trị dùng để chạy thử hệ thống.')
+WHERE id = @admin_id;
 
 -- Bước 4: vai trò USER và ADMIN
 INSERT INTO user_roles (created_at, updated_at, version, user_id, role_id)

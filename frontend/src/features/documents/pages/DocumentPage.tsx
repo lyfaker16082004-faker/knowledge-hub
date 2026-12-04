@@ -4,11 +4,10 @@ import { useRemote } from '../../../shared/hooks/useRemote';
 import { downloadFile, mutate, errorMessage } from '../../../shared/api/http-client';
 import Icon from '../../../shared/components/ui/Icon';
 import type { DocumentDetail } from '../types';
-import { priceLabel, fileSize, levelNames, formatName, documentStatuses } from '../types';
+import { accessLabel, fileSize, levelNames, formatName, documentStatuses } from '../types';
 import { DocumentCover, RemoteState } from '../components/LibraryUI';
 import DocumentPreview from '../components/DocumentPreview';
 import { DocumentDescription } from '../components/DocumentDescription';
-import RelatedDocuments from '../components/RelatedDocuments';
 
 type Props = { id: number; user: Account | null; requireLogin: () => void };
 
@@ -26,7 +25,7 @@ export default function DocumentPage({ id, user, requireLogin }: Props) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  // Khi bấm sang một tài liệu liên quan, cuộn lên đầu trang
+  // Mở tài liệu khác thì cuộn lên đầu trang
   useEffect(() => { window.scrollTo({ top: 0 }); }, [id]);
 
   async function download(fileId: number, fileName: string) {
@@ -90,8 +89,6 @@ export default function DocumentPage({ id, user, requireLogin }: Props) {
             }}
             onToggleSave={toggleSave} />
         </div>
-
-        <RelatedDocuments document={detail.document} />
       </>}
     </div>
   );
@@ -114,7 +111,7 @@ function DocumentHeader({ detail, user }: { detail: DocumentDetail; user: Accoun
       </nav>
 
       <div className="dd-badges">
-        <span className={`dd-badge ${isFree ? 'is-free' : 'is-paid'}`}>{isFree ? 'Miễn phí' : 'Có phí'}</span>
+        <span className={`dd-badge ${isFree ? 'is-free' : 'is-paid'}`}>{accessLabel(doc)}</span>
         <span className="dd-badge">{levelNames[doc.level] || doc.level}</span>
         <span className="dd-badge">{formatName(doc.fileFormat || 'MD')}</span>
       </div>
@@ -253,7 +250,7 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
   if (busy) downloadLabel = 'Đang xử lý…';
   else if (detail.status !== 'PUBLISHED') downloadLabel = 'Chưa công bố';
   else if (!user) downloadLabel = 'Đăng nhập để tải';
-  else if (!detail.canDownload) downloadLabel = 'Cần quyền truy cập';
+  else if (!detail.canDownload) downloadLabel = 'Cần tài khoản Pro';
 
   const downloadDisabled = busy || (!!user && !detail.canDownload) || !detail.files.length;
 
@@ -263,9 +260,11 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
         <DocumentCover doc={doc} large />
 
         <div className="dd-panel-body">
-          <span className="dd-panel-label">Giá tài liệu</span>
-          <strong className={`dd-price${isFree ? ' is-free' : ''}`}>{priceLabel(doc)}</strong>
-          <p className="dd-muted">{isFree ? 'Tải miễn phí sau khi đăng nhập.' : 'Tài liệu có phí, cần được cấp quyền trước khi tải.'}</p>
+          <span className="dd-panel-label">Loại tài liệu</span>
+          <strong className={`dd-price${isFree ? ' is-free' : ''}`}>{accessLabel(doc)}</strong>
+          <p className="dd-muted">
+            {isFree ? 'Tải miễn phí sau khi đăng nhập.' : 'Tài liệu Pro: tài khoản Pro tải được không giới hạn.'}
+          </p>
 
           <button className="button primary full" disabled={downloadDisabled} onClick={onDownload}>
             <Icon name={detail.canDownload || !user ? 'download' : 'lock'} size={18} />{downloadLabel}
@@ -279,7 +278,10 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
           {notice && <div className="dd-alert" role="status">{notice}</div>}
 
           {!isFree && !detail.canDownload && (
-            <div className="paid-note">Thanh toán trực tuyến chưa được mở. Liên hệ quản trị viên để được cấp quyền truy cập.</div>
+            <div className="paid-note">
+              Nâng cấp tài khoản Pro (29.000đ/tháng hoặc 290.000đ/năm) để tải tất cả tài liệu Pro.{' '}
+              <a href="#pro">Nâng cấp Pro</a>
+            </div>
           )}
 
           <dl className="dd-facts">

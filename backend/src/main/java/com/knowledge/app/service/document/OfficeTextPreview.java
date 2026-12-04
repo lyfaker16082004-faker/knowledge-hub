@@ -34,9 +34,9 @@ import com.knowledge.app.common.exception.ApiException;
 @Service
 public class OfficeTextPreview {
 
-    private static final int MAX_SECTIONS = 300;                 // Tối đa 300 slide / phần
-    private static final int MAX_XML_SIZE = 10 * 1024 * 1024;    // Mỗi file XML tối đa 10 MB
-    private static final int MAX_TEXT_LENGTH = 100_000;          // Văn bản xem trước tối đa 100.000 ký tự
+    private static final int MAX_SECTIONS = 300; // Tối đa 300 slide / phần
+    private static final int MAX_XML_SIZE = 10 * 1024 * 1024; // Mỗi file XML tối đa 10 MB
+    private static final int MAX_TEXT_LENGTH = 100_000; // Văn bản xem trước tối đa 100.000 ký tự
 
     private static final Pattern WORD_ENTRY = Pattern.compile("word/document[.]xml");
     private static final Pattern SLIDE_ENTRY = Pattern.compile("ppt/slides/slide([0-9]+)[.]xml");

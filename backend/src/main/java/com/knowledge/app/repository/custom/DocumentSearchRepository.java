@@ -14,7 +14,7 @@ public interface DocumentSearchRepository {
 
     /**
      * @param keyword       từ khoá (chuỗi rỗng = không lọc)
-     * @param accessType    FREE, PAID hoặc chuỗi rỗng
+     * @param accessType    FREE, PRO hoặc chuỗi rỗng
      * @param tag           tên nhãn (null hoặc rỗng = không lọc)
      * @param order         newest, title, featured hoặc popular
      * @param categoryId    các tham số kiểu Long: null = không lọc

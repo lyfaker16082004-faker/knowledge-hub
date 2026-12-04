@@ -5,12 +5,16 @@ import com.knowledge.app.model.entity.base.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * Môn học (bảng "subjects").
  */
 @Entity
-@Table(name = "subjects")
+@Table(name = "subjects", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_subjects_name", columnNames = { "name" }),
+        @UniqueConstraint(name = "uk_subjects_slug", columnNames = { "slug" })
+})
 public class Subject extends BaseEntity {
 
     @Column(nullable = false, length = 150)

@@ -10,13 +10,20 @@ public interface CommunityModerationService {
 
     CommunityStats stats();
 
-    PageResponse<AdminPostItem> posts(String keyword, String status, String type, int page, int size);
+    PageResponse<AdminPostItem> posts(String keyword, String status, String type, Long authorId, int page, int size);
 
     /** Ẩn (REJECTED) hoặc khôi phục (PUBLISHED) một bài viết. */
     AdminPostItem setPostStatus(Long postId, String status);
 
-    PageResponse<AdminCommentItem> comments(String keyword, String status, Long postId, int page, int size);
+    PageResponse<AdminCommentItem> comments(String keyword, String status, Long postId, Long authorId, int page,
+            int size);
 
     /** Ẩn (HIDDEN) hoặc khôi phục (VISIBLE) một bình luận. */
     AdminCommentItem setCommentStatus(Long commentId, String status);
+
+    /** Xóa hẳn bài viết vi phạm cùng bình luận, lượt thích, lượt xem, đánh dấu, thẻ của bài. Không khôi phục được. */
+    void deletePost(Long postId);
+
+    /** Xóa hẳn bình luận vi phạm cùng mọi trả lời bên dưới và lượt bình chọn. Trả về số bình luận đã xóa. */
+    int deleteComment(Long commentId);
 }

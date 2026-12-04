@@ -28,14 +28,6 @@ spring-boot-vscode/
 |   |   |   |   |   |   |   |   |-- comment/
 |   |   |   |   |   |   |   |   |-- post/
 |   |   |   |   |   |   |   |   |-- user/
-|   |   |   |   |   |   |   |-- integration/
-|   |   |   |   |   |   |   |   |-- ai/
-|   |   |   |   |   |   |   |   |   |-- client/
-|   |   |   |   |   |   |   |   |   |-- config/
-|   |   |   |   |   |   |   |   |   |-- exception/
-|   |   |   |   |   |   |   |   |   |-- payload/
-|   |   |   |   |   |   |   |   |   |   |-- request/
-|   |   |   |   |   |   |   |   |   |   |-- response/
 |   |   |   |   |   |   |   |-- model/
 |   |   |   |   |   |   |   |   |-- dto/
 |   |   |   |   |   |   |   |   |   |-- request/
@@ -76,9 +68,6 @@ spring-boot-vscode/
 |   |   |   |   |   |   |   |   |-- post/
 |   |   |   |   |   |   |   |   |-- user/
 |   |   |   |-- resources/
-|   |   |   |   |-- db/
-|   |   |   |   |   |-- migration/
-|   |   |   |   |-- library/
 |   |   |-- test/
 |   |   |   |-- java/
 |   |   |   |   |-- com/

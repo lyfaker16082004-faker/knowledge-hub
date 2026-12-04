@@ -42,27 +42,24 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
     private static final String POST_SELECT = """
             SELECT p.id, p.post_type, p.title, SUBSTRING(p.content, 1, 240) AS excerpt, p.status, p.visibility,
                    p.created_at, p.published_at,
-                   u.id AS author_id, u.username, pr.display_name, pr.avatar_url,
-                   (SELECT MIN(cat.name) FROM post_categories pc JOIN categories cat ON cat.id = pc.category_id
-                    WHERE pc.post_id = p.id) AS category,
+                   u.id AS author_id, u.username, u.display_name, u.avatar_url,
+                   (SELECT cat.name FROM categories cat WHERE cat.id = p.category_id) AS category,
                    (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS likes,
                    (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = 'VISIBLE') AS comment_count,
                    (SELECT COUNT(*) FROM post_views v WHERE v.post_id = p.id) AS views
             FROM posts p
             JOIN users u ON u.id = p.author_id
-            LEFT JOIN user_profiles pr ON pr.user_id = u.id
             """;
 
     private static final String COMMENT_SELECT = """
             SELECT c.id, c.post_id, p.title AS post_title, p.status AS post_status, c.parent_id, c.content, c.status,
                    c.created_at, c.edited_at,
-                   u.id AS author_id, u.username, pr.display_name, pr.avatar_url,
+                   u.id AS author_id, u.username, u.display_name, u.avatar_url,
                    (SELECT COALESCE(SUM(cl.vote_value), 0) FROM comment_likes cl WHERE cl.comment_id = c.id) AS score,
                    (SELECT COUNT(*) FROM comments r WHERE r.parent_id = c.id) AS replies
             FROM comments c
             JOIN posts p ON p.id = c.post_id
             JOIN users u ON u.id = c.author_id
-            LEFT JOIN user_profiles pr ON pr.user_id = u.id
             """;
 
     private final JdbcTemplate jdbcTemplate;
@@ -111,7 +108,8 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
     // =========================================================
 
     @Override
-    public PageResponse<AdminPostItem> posts(String keyword, String status, String type, int page, int size) {
+    public PageResponse<AdminPostItem> posts(String keyword, String status, String type, Long authorId, int page,
+            int size) {
         StringBuilder where = new StringBuilder(" WHERE p.status IN ('PUBLISHED', 'REJECTED', 'ARCHIVED')");
         List<Object> params = new ArrayList<>();
         if (!status.isBlank()) {
@@ -122,15 +120,19 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
             where.append(" AND p.post_type = ?");
             params.add(type);
         }
+        if (authorId != null) {
+            where.append(" AND p.author_id = ?");
+            params.add(authorId);
+        }
         if (!keyword.isBlank()) {
             String pattern = like(keyword);
             where.append(" AND (LOWER(p.title) LIKE ? ESCAPE '!' OR LOWER(p.content) LIKE ? ESCAPE '!'"
-                    + " OR LOWER(u.username) LIKE ? ESCAPE '!' OR LOWER(COALESCE(pr.display_name, '')) LIKE ? ESCAPE '!')");
+                    + " OR LOWER(u.username) LIKE ? ESCAPE '!' OR LOWER(COALESCE(u.display_name, '')) LIKE ? ESCAPE '!')");
             Collections.addAll(params, pattern, pattern, pattern, pattern);
         }
 
-        long total = count("SELECT COUNT(*) FROM posts p JOIN users u ON u.id = p.author_id"
-                + " LEFT JOIN user_profiles pr ON pr.user_id = u.id" + where, params.toArray());
+        long total = count("SELECT COUNT(*) FROM posts p JOIN users u ON u.id = p.author_id" + where,
+                params.toArray());
 
         List<Object> pageParams = new ArrayList<>(params);
         pageParams.add(size);
@@ -167,7 +169,8 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
                         rs.getString("excerpt"), rs.getString("status"), rs.getString("visibility"),
                         AuthorMapper.fromResultSet(rs), rs.getString("category"), List.of(),
                         JdbcUtils.readTime(rs, "created_at"), JdbcUtils.readTime(rs, "published_at"),
-                        rs.getLong("likes"), rs.getLong("comment_count"), rs.getLong("views")), postId)).get(0);
+                        rs.getLong("likes"), rs.getLong("comment_count"), rs.getLong("views")),
+                postId)).get(0);
     }
 
     // =========================================================
@@ -175,7 +178,8 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
     // =========================================================
 
     @Override
-    public PageResponse<AdminCommentItem> comments(String keyword, String status, Long postId, int page, int size) {
+    public PageResponse<AdminCommentItem> comments(String keyword, String status, Long postId, Long authorId,
+            int page, int size) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
         List<Object> params = new ArrayList<>();
         if (!status.isBlank()) {
@@ -186,15 +190,19 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
             where.append(" AND c.post_id = ?");
             params.add(postId);
         }
+        if (authorId != null) {
+            where.append(" AND c.author_id = ?");
+            params.add(authorId);
+        }
         if (!keyword.isBlank()) {
             String pattern = like(keyword);
             where.append(" AND (LOWER(c.content) LIKE ? ESCAPE '!' OR LOWER(p.title) LIKE ? ESCAPE '!'"
-                    + " OR LOWER(u.username) LIKE ? ESCAPE '!' OR LOWER(COALESCE(pr.display_name, '')) LIKE ? ESCAPE '!')");
+                    + " OR LOWER(u.username) LIKE ? ESCAPE '!' OR LOWER(COALESCE(u.display_name, '')) LIKE ? ESCAPE '!')");
             Collections.addAll(params, pattern, pattern, pattern, pattern);
         }
 
         long total = count("SELECT COUNT(*) FROM comments c JOIN posts p ON p.id = c.post_id"
-                + " JOIN users u ON u.id = c.author_id LEFT JOIN user_profiles pr ON pr.user_id = u.id" + where,
+                + " JOIN users u ON u.id = c.author_id" + where,
                 params.toArray());
 
         List<Object> pageParams = new ArrayList<>(params);
@@ -221,6 +229,57 @@ public class CommunityModerationServiceImpl implements CommunityModerationServic
             commentRepository.saveAndFlush(comment);
         }
         return jdbcTemplate.query(COMMENT_SELECT + " WHERE c.id = ?", this::mapComment, commentId).get(0);
+    }
+
+    // =========================================================
+    // XÓA HẲN (nội dung vi phạm)
+    // =========================================================
+
+    @Override
+    @Transactional
+    public void deletePost(Long postId) {
+        if (!postRepository.existsById(postId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy bài viết");
+        }
+        List<Long> commentIds = jdbcTemplate.queryForList("SELECT id FROM comments WHERE post_id = ?", Long.class,
+                postId);
+        deleteComments(commentIds);
+        // Xóa các bảng con trước, bảng posts sau cùng (khóa ngoại đều là RESTRICT)
+        for (String table : List.of("bookmarks", "post_likes", "post_tags", "post_views")) {
+            jdbcTemplate.update("DELETE FROM " + table + " WHERE post_id = ?", postId);
+        }
+        jdbcTemplate.update("DELETE FROM posts WHERE id = ?", postId);
+    }
+
+    @Override
+    @Transactional
+    public int deleteComment(Long commentId) {
+        if (!commentRepository.existsById(commentId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy bình luận");
+        }
+        // Gom bình luận này và mọi trả lời ở các tầng bên dưới
+        List<Long> ids = new ArrayList<>(List.of(commentId));
+        List<Long> level = List.of(commentId);
+        while (!level.isEmpty()) {
+            String marks = String.join(",", Collections.nCopies(level.size(), "?"));
+            level = jdbcTemplate.queryForList("SELECT id FROM comments WHERE parent_id IN (" + marks + ")",
+                    Long.class, level.toArray());
+            ids.addAll(level);
+        }
+        deleteComments(ids);
+        return ids.size();
+    }
+
+    /** Xóa một nhóm bình luận: lượt bình chọn trước, gỡ liên kết cha-con, rồi xóa bình luận. */
+    private void deleteComments(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        String marks = String.join(",", Collections.nCopies(ids.size(), "?"));
+        Object[] params = ids.toArray();
+        jdbcTemplate.update("DELETE FROM comment_likes WHERE comment_id IN (" + marks + ")", params);
+        jdbcTemplate.update("UPDATE comments SET parent_id = NULL WHERE id IN (" + marks + ")", params);
+        jdbcTemplate.update("DELETE FROM comments WHERE id IN (" + marks + ")", params);
     }
 
     // =========================================================

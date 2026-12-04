@@ -30,7 +30,7 @@ import {
  */
 
 // Các thao tác có thể làm với một tài liệu
-type Kind = 'edit' | 'view' | 'DELETE' | 'APPROVE' | 'REJECT' | 'HIDE' | 'RESTORE' | 'GRANT';
+type Kind = 'edit' | 'view' | 'DELETE' | 'APPROVE' | 'REJECT' | 'HIDE' | 'RESTORE';
 type Action = { item: ManagedDocument; kind: Kind };
 
 const STATUS_TABS = ['PENDING', 'PUBLISHED', 'REJECTED', 'ARCHIVED', 'DRAFT'];
@@ -44,7 +44,6 @@ const DIALOG_TITLES: Record<Kind, string> = {
   REJECT: 'Từ chối tài liệu',
   HIDE: 'Ẩn tài liệu',
   RESTORE: 'Công bố lại tài liệu',
-  GRANT: 'Cấp quyền tài liệu có phí',
 };
 
 // Chữ trên nút xác nhận
@@ -54,7 +53,6 @@ const CONFIRM_LABELS: Partial<Record<Kind, string>> = {
   REJECT: 'Từ chối',
   HIDE: 'Ẩn tài liệu',
   RESTORE: 'Công bố lại',
-  GRANT: 'Cấp quyền',
 };
 
 // Giải thích cho từng thao tác
@@ -63,7 +61,6 @@ const EXPLANATIONS: Partial<Record<Kind, string>> = {
   HIDE: 'Tài liệu sẽ tạm ngừng xuất hiện và không thể tải công khai.',
   APPROVE: 'Xác nhận đã kiểm tra nội dung và cho phép công bố tài liệu này.',
   RESTORE: 'Tài liệu đã ẩn sẽ được công bố trở lại.',
-  GRANT: 'Nhập ID thành viên cần cấp quyền tải. Tra ID tại mục Người dùng → Chi tiết.',
   REJECT: 'Nhập lý do để tác giả biết cần chỉnh sửa nội dung nào.',
 };
 
@@ -108,8 +105,6 @@ function DocumentAction({ action, user, adminMode, onClose, onSaved, onSwitch }:
       if (kind === 'DELETE') {
         const base = adminMode ? 'admin' : 'users/me';
         await mutate(`/${base}/documents/${id}?version=${item.version}`, 'DELETE');
-      } else if (kind === 'GRANT') {
-        await mutate(`/admin/documents/${id}/access`, 'POST', { userId: Number(form.get('userId')) });
       } else {
         // APPROVE, REJECT, HIDE, RESTORE đều gọi chung API review
         await mutate(`/admin/documents/${id}/review`, 'POST', {
@@ -211,16 +206,8 @@ function DocumentAction({ action, user, adminMode, onClose, onSaved, onSwitch }:
           <p>{EXPLANATIONS[kind]}</p>
         </div>
 
-        {/* Cấp quyền: nhập ID người dùng */}
-        {kind === 'GRANT' && (
-          <label className="field">
-            ID người dùng
-            <input type="number" name="userId" min={1} required autoFocus />
-          </label>
-        )}
-
         {/* Duyệt / từ chối / ẩn / công bố lại: nhập ghi chú (từ chối thì bắt buộc) */}
-        {kind !== 'GRANT' && kind !== 'DELETE' && (
+        {kind !== 'DELETE' && (
           <label className="field">
             {kind === 'REJECT' ? 'Lý do từ chối' : 'Ghi chú (không bắt buộc)'}
             <textarea
@@ -246,9 +233,12 @@ type RowProps = {
   item: ManagedDocument;
   adminMode: boolean;
   onOpen: (item: ManagedDocument, kind: Kind) => void;
+  // Admin: đổi nhanh Miễn phí/Pro hoặc nổi bật (busy = đang lưu dòng này)
+  onFlags?: (item: ManagedDocument, change: { accessType?: 'FREE' | 'PRO'; featured?: boolean }) => void;
+  busy?: boolean;
 };
 
-function DocumentRow({ item, adminMode, onOpen }: RowProps) {
+function DocumentRow({ item, adminMode, onOpen, onFlags, busy = false }: RowProps) {
   const d = item.document;
   const statusClass = 's-' + item.status.toLowerCase();
   const isPublished = item.status === 'PUBLISHED';
@@ -263,7 +253,26 @@ function DocumentRow({ item, adminMode, onOpen }: RowProps) {
       <div className="adm-doc-body">
         <div className="adm-doc-top">
           <span className={`adm-doc-status ${statusClass}`}>{documentStatuses[item.status]}</span>
-          {d.accessType === 'PAID' && <span className="adm-chip">Có phí</span>}
+          {adminMode && onFlags ? (
+            <button
+              type="button"
+              className={`adm-chip adm-flag${d.accessType === 'PRO' ? ' t-university' : ''}`}
+              disabled={busy}
+              data-tip={d.accessType === 'PRO' ? 'Đổi sang Miễn phí' : 'Đổi sang Pro'}
+              aria-label={`Quyền tải: ${d.accessType === 'PRO' ? 'Pro' : 'Miễn phí'}. Bấm để đổi`}
+              onClick={() => onFlags(item, { accessType: d.accessType === 'PRO' ? 'FREE' : 'PRO' })}
+            >
+              {d.accessType === 'PRO' ? 'Pro' : 'Miễn phí'}
+            </button>
+          ) : (
+            d.accessType === 'PRO' && <span className="adm-chip">Pro</span>
+          )}
+          {d.featured && (
+            <span className="adm-chip t-university">
+              <Icon name="star" size={11} />
+              Nổi bật
+            </span>
+          )}
           <span className="adm-muted">{shortDate(item.updatedAt || item.createdAt)}</span>
         </div>
 
@@ -327,12 +336,18 @@ function DocumentRow({ item, adminMode, onOpen }: RowProps) {
         <div className="adm-row-actions">
           <IconAction icon="eye" label="Xem trước" onClick={() => onOpen(item, 'view')} />
           <IconAction icon="edit" label="Sửa" onClick={() => onOpen(item, 'edit')} />
+          {adminMode && onFlags && (
+            <IconAction
+              icon="star"
+              label={d.featured ? 'Bỏ nổi bật' : 'Đánh dấu nổi bật'}
+              tone={d.featured ? 'primary' : undefined}
+              disabled={busy}
+              onClick={() => onFlags(item, { featured: !d.featured })}
+            />
+          )}
           {adminMode && isPublished && <IconAction icon="eyeOff" label="Ẩn tài liệu" onClick={() => onOpen(item, 'HIDE')} />}
           {adminMode && item.status === 'ARCHIVED' && (
             <IconAction icon="refresh" label="Công bố lại" tone="success" onClick={() => onOpen(item, 'RESTORE')} />
-          )}
-          {adminMode && isPublished && d.accessType === 'PAID' && (
-            <IconAction icon="lock" label="Cấp quyền tải" onClick={() => onOpen(item, 'GRANT')} />
           )}
           <IconAction icon="trash" label="Xóa" tone="danger" onClick={() => onOpen(item, 'DELETE')} />
         </div>
@@ -409,6 +424,26 @@ export default function ManageDocumentsPage({ user, adminMode = false, initialSt
     setTick((t) => t + 1);
   }
 
+  const [flagBusy, setFlagBusy] = useState<number | null>(null);
+
+  /** Admin đổi nhanh Miễn phí/Pro hoặc nổi bật ngay trong danh sách. */
+  async function changeFlags(item: ManagedDocument, change: { accessType?: 'FREE' | 'PRO'; featured?: boolean }) {
+    setFlagBusy(item.document.id);
+    try {
+      await mutate(`/admin/documents/${item.document.id}/flags`, 'PUT', { version: item.version, ...change });
+      if (change.accessType) {
+        setNotice(`“${item.document.title}” giờ là tài liệu ${change.accessType === 'PRO' ? 'Pro' : 'Miễn phí'}.`);
+      } else {
+        setNotice(change.featured ? `Đã đánh dấu nổi bật “${item.document.title}”.` : `Đã bỏ nổi bật “${item.document.title}”.`);
+      }
+      refresh();
+    } catch (e) {
+      setNotice(errorMessage(e));
+    } finally {
+      setFlagBusy(null);
+    }
+  }
+
   function openAction(item: ManagedDocument, kind: Kind) {
     setAction({ item, kind });
   }
@@ -449,7 +484,14 @@ export default function ManageDocumentsPage({ user, adminMode = false, initialSt
     listContent = (
       <ul className={resource.loading ? 'adm-doc-list is-loading' : 'adm-doc-list'}>
         {resource.data.content.map((item) => (
-          <DocumentRow key={item.document.id} item={item} adminMode={adminMode} onOpen={openAction} />
+          <DocumentRow
+            key={item.document.id}
+            item={item}
+            adminMode={adminMode}
+            onOpen={openAction}
+            onFlags={adminMode ? changeFlags : undefined}
+            busy={flagBusy === item.document.id}
+          />
         ))}
       </ul>
     );

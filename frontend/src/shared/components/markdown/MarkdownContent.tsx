@@ -60,8 +60,8 @@ function renderInline(text: string): ReactNode[] {
       const src = safeImageUrl(image[2]);
       nodes.push(src
         ? <a key={key} className="md-image" href={src} target="_blank" rel="noopener noreferrer" title="Bấm để xem ảnh gốc">
-            <img src={src} alt={image[1] || 'Ảnh minh hoạ'} loading="lazy" />
-          </a>
+          <img src={src} alt={image[1] || 'Ảnh minh hoạ'} loading="lazy" />
+        </a>
         : token);
     } else if (link) {
       const href = safeLinkUrl(link[2]);

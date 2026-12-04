@@ -508,10 +508,10 @@ DOCUMENTS += [
      'CSDL: table (bảng), query (truy vấn), index (chỉ mục)\nBảo mật: encryption (mã hoá), firewall (tường lửa)\n'),
 ]
 
-# Tài liệu có phí (tiêu đề -> giá VNĐ). Người đọc cần được admin cấp quyền mới tải được.
-PAID_DOCUMENTS = {
-    'Quy hoạch động cơ bản qua 10 bài toán kinh điển': 30000,
-    'Giới thiệu mạng nơ-ron và học sâu cho sinh viên': 50000,
+# Tài liệu Pro: chỉ tài khoản Pro (mua gói qua VNPAY) mới tải được.
+PRO_DOCUMENTS = {
+    'Quy hoạch động cơ bản qua 10 bài toán kinh điển',
+    'Giới thiệu mạng nơ-ron và học sâu cho sinh viên',
 }
 
 # Tài khoản quản trị dễ nhớ (tạo bằng scripts/create-demo-admin.sql)
@@ -637,6 +637,22 @@ def category_ids(api):
     return {c['name']: c['id'] for c in api.get('/categories')}
 
 
+def ensure_categories(api, admin_token):
+    """Tạo các chủ đề mà dữ liệu mẫu cần nhưng database chưa có (cần tài khoản quản trị)."""
+    needed = {post['category'] for post in POSTS} | {doc[4] for doc in DOCUMENTS}
+    missing = sorted(needed - set(category_ids(api)))
+    if not missing:
+        print('  Đã đủ chủ đề')
+        return
+    if not admin_token:
+        print(f'  Thiếu chủ đề {missing} và chưa có tài khoản {ADMIN_USERNAME}: '
+              'chạy scripts/create-demo-admin.sql rồi chạy lại script này.')
+        sys.exit(1)
+    for name in missing:
+        api.post('/admin/catalog/categories', {'name': name, 'description': None, 'active': True}, admin_token)
+        print(f'  đã thêm chủ đề: {name}')
+
+
 def existing_post_titles(api):
     """Tiêu đề các bài đã có, để không đăng trùng khi chạy lại."""
     titles = set()
@@ -737,15 +753,13 @@ def create_documents(api, accounts, admin_token):
         if title in titles_by_author[author]:
             continue
 
-        price = PAID_DOCUMENTS.get(title, 0)
         metadata = {
             'title': title,
             'summary': summary,
             'description': summary,
             'categoryId': categories[category],
             'level': level,
-            'accessType': 'PAID' if price > 0 else 'FREE',
-            'price': price,
+            'accessType': 'PRO' if title in PRO_DOCUMENTS else 'FREE',
             'tags': tags,
         }
         file_type = 'text/markdown' if file_name.endswith('.md') else 'text/plain'
@@ -800,9 +814,11 @@ def main():
     accounts = create_users(api)
     print('2. Theo dõi:')
     create_follows(api, accounts)
+    admin_token = login_admin(api)
+    print('2b. Chủ đề:')
+    ensure_categories(api, admin_token)
     print('3. Bài viết và bình luận:')
     create_posts(api, accounts)
-    admin_token = login_admin(api)
     print('4. Tài liệu đóng góp:')
     create_documents(api, accounts, admin_token)
     print('5. Quản trị viên duyệt tài liệu:')

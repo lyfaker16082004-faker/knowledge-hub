@@ -486,31 +486,6 @@
           }
         },
         {
-          "name": "Related documents",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/documents/1/related?limit=4",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "documents",
-                "1",
-                "related"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "4"
-                }
-              ]
-            }
-          }
-        },
-        {
           "name": "Upload document",
           "request": {
             "method": "POST",

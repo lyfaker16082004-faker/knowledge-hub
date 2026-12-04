@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.knowledge.app.common.exception.ApiException;
 import com.knowledge.app.common.response.PageResponse;
+import com.knowledge.app.common.util.TimeUtils;
 import com.knowledge.app.model.dto.request.user.AdminCreateUserRequest;
 import com.knowledge.app.model.dto.request.user.AdminUpdateUserRequest;
 import com.knowledge.app.model.dto.request.user.ChangePasswordRequest;
@@ -73,8 +74,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<UserResponse> list(String keyword, int page, int size) {
-        Page<User> result = userRepository.search(keyword.trim(),
+    public PageResponse<UserResponse> list(String keyword, boolean proOnly, int page, int size) {
+        Page<User> result = userRepository.search(keyword.trim(), proOnly, TimeUtils.now(),
                 PageRequest.of(page, size, Sort.by("id").descending()));
 
         List<UserResponse> items = new ArrayList<>();
@@ -129,7 +130,8 @@ public class UserServiceImpl implements UserService {
 
         // Không được khoá hoặc gỡ quyền admin cuối cùng
         boolean wasActiveAdmin = isAdmin(id) && UserStatus.ACTIVE.is(user.getStatus());
-        boolean willLoseAdmin = !UserStatus.ACTIVE.is(request.status()) || !request.roles().contains(RoleName.ADMIN.name());
+        boolean willLoseAdmin = !UserStatus.ACTIVE.is(request.status())
+                || !request.roles().contains(RoleName.ADMIN.name());
         if (wasActiveAdmin && willLoseAdmin && userRoleRepository.countActiveAdmins() <= 1) {
             throw new ApiException(HttpStatus.CONFLICT, "Phải giữ ít nhất một admin đang hoạt động");
         }
@@ -185,7 +187,8 @@ public class UserServiceImpl implements UserService {
         if (userRoleRepository.countActiveAdmins() > 0) {
             return;
         }
-        createAccount(new AdminCreateUserRequest(username, email, password, Set.of(RoleName.ADMIN.name(), RoleName.USER.name())));
+        createAccount(new AdminCreateUserRequest(username, email, password,
+                Set.of(RoleName.ADMIN.name(), RoleName.USER.name())));
     }
 
     // =========================================================

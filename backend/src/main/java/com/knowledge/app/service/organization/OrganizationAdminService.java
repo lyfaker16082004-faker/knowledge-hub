@@ -14,8 +14,7 @@ import com.knowledge.app.model.enums.InstitutionType;
 import com.knowledge.app.repository.DocumentRepository;
 import com.knowledge.app.repository.FacultyRepository;
 import com.knowledge.app.repository.InstitutionRepository;
-import com.knowledge.app.repository.PostRepository;
-import com.knowledge.app.repository.UserProfileRepository;
+import com.knowledge.app.repository.UserRepository;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -29,7 +28,7 @@ import jakarta.validation.constraints.Size;
  * Quy tắc quan trọng:
  * - Tên trường không được trùng; tên khoa không được trùng trong cùng một trường.
  * - Tổ chức loại "OTHER" (Khác) không có khoa, và phải luôn còn ít nhất 1 tổ chức loại này.
- * - Không được xoá trường/khoa đang được hồ sơ, tài liệu hoặc bài viết sử dụng.
+ * - Không được xoá trường/khoa đang được hồ sơ hoặc tài liệu sử dụng.
  */
 @Service
 @Transactional
@@ -37,20 +36,17 @@ public class OrganizationAdminService {
 
     private final InstitutionRepository institutionRepository;
     private final FacultyRepository facultyRepository;
-    private final UserProfileRepository userProfileRepository;
+    private final UserRepository userRepository;
     private final DocumentRepository documentRepository;
-    private final PostRepository postRepository;
 
     public OrganizationAdminService(InstitutionRepository institutionRepository,
             FacultyRepository facultyRepository,
-            UserProfileRepository userProfileRepository,
-            DocumentRepository documentRepository,
-            PostRepository postRepository) {
+            UserRepository userRepository,
+            DocumentRepository documentRepository) {
         this.institutionRepository = institutionRepository;
         this.facultyRepository = facultyRepository;
-        this.userProfileRepository = userProfileRepository;
+        this.userRepository = userRepository;
         this.documentRepository = documentRepository;
-        this.postRepository = postRepository;
     }
 
     // ===================== DTO (dữ liệu gửi lên / trả về) =====================
@@ -135,11 +131,10 @@ public class OrganizationAdminService {
             throw conflict("Trường còn khoa trực thuộc. Hãy xử lý các khoa trước");
         }
 
-        boolean inUse = userProfileRepository.existsByInstitutionId(id)
-                || documentRepository.existsByInstitutionId(id)
-                || postRepository.existsByInstitutionId(id);
+        boolean inUse = userRepository.existsByInstitutionId(id)
+                || documentRepository.existsByInstitutionId(id);
         if (inUse) {
-            throw conflict("Trường đang được hồ sơ hoặc tài liệu/bài viết sử dụng, chưa thể xóa");
+            throw conflict("Trường đang được hồ sơ hoặc tài liệu sử dụng, chưa thể xóa");
         }
 
         institutionRepository.delete(institution);
@@ -200,7 +195,7 @@ public class OrganizationAdminService {
     public void deleteFaculty(Long id) {
         Faculty faculty = findFaculty(id);
         if (isFacultyInUse(id)) {
-            throw conflict("Khoa đang được hồ sơ hoặc tài liệu/bài viết sử dụng, chưa thể xóa");
+            throw conflict("Khoa đang được hồ sơ hoặc tài liệu sử dụng, chưa thể xóa");
         }
         facultyRepository.delete(faculty);
         facultyRepository.flush();
@@ -211,9 +206,8 @@ public class OrganizationAdminService {
     // =========================================================
 
     private boolean isFacultyInUse(Long facultyId) {
-        return userProfileRepository.existsByFacultyId(facultyId)
-                || documentRepository.existsByFacultyId(facultyId)
-                || postRepository.existsByFacultyId(facultyId);
+        return userRepository.existsByFacultyId(facultyId)
+                || documentRepository.existsByFacultyId(facultyId);
     }
 
     /** Tìm trường để gắn khoa vào. Trường loại "Khác" không được có khoa. */

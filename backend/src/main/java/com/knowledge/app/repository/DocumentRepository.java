@@ -109,42 +109,6 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
             """)
     long countFree();
 
-    /**
-     * Ứng viên cho mục "Tài liệu liên quan": tài liệu đã công bố, khác tài liệu đang xem,
-     * và cùng chủ đề HOẶC cùng môn học. Mới nhất lên đầu.
-     *
-     * Dùng "left join d.subject s" vì nhiều tài liệu không có môn học;
-     * nếu viết thẳng d.subject.id thì JPA sẽ dùng inner join và loại mất các tài liệu đó.
-     */
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty", "subject" })
-    @Query("""
-            select d from Document d
-            left join d.subject s
-            where d.status = 'PUBLISHED'
-              and d.category.active = true
-              and d.id <> :documentId
-              and (d.category.id = :categoryId or s.id = :subjectId)
-            order by d.publishedAt desc, d.id desc
-            """)
-    List<Document> relatedCandidates(@Param("documentId") Long documentId,
-            @Param("categoryId") Long categoryId,
-            @Param("subjectId") Long subjectId,
-            Pageable page);
-
-    /**
-     * Tài liệu mới nhất (trừ tài liệu đang xem), dùng để bù cho đủ số lượng
-     * khi không có đủ tài liệu cùng chủ đề / môn học.
-     */
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty", "subject" })
-    @Query("""
-            select d from Document d
-            where d.status = 'PUBLISHED'
-              and d.category.active = true
-              and d.id <> :documentId
-            order by d.publishedAt desc, d.id desc
-            """)
-    List<Document> latestPublishedExcept(@Param("documentId") Long documentId, Pageable page);
-
     boolean existsByInstitutionId(Long institutionId);
 
     boolean existsByFacultyId(Long facultyId);

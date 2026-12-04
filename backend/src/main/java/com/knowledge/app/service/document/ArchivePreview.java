@@ -27,12 +27,12 @@ import com.knowledge.app.common.exception.ApiException;
  */
 public final class ArchivePreview {
 
-    static final int MAX_ENTRIES = 10_000;   // ZIP tối đa 10.000 mục
+    static final int MAX_ENTRIES = 10_000; // ZIP tối đa 10.000 mục
     private static final int MAX_LISTED = 200; // Xem trước tối đa 200 mục
 
     /** Các loại file thực thi không được phép có trong thư viện học tập. */
-    private static final Set<String> BLOCKED_EXTENSIONS =
-            Set.of("exe", "msi", "scr", "com", "pif", "dll", "vbs", "lnk", "cpl");
+    private static final Set<String> BLOCKED_EXTENSIONS = Set.of("exe", "msi", "scr", "com", "pif", "dll", "vbs", "lnk",
+            "cpl");
 
     // "Chữ ký" (magic bytes) ở đầu mỗi loại file
     private static final byte[] ZIP_SIGNATURE = { 'P', 'K', 3, 4 };

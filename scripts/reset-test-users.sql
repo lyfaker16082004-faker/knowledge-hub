@@ -20,7 +20,6 @@ CREATE TEMPORARY TABLE reset_documents (id BIGINT PRIMARY KEY)
 
 -- documents uploaded by the test accounts
 DELETE FROM document_tags      WHERE document_id IN (SELECT id FROM reset_documents);
-DELETE FROM document_access    WHERE document_id IN (SELECT id FROM reset_documents);
 DELETE FROM document_bookmarks WHERE document_id IN (SELECT id FROM reset_documents);
 DELETE FROM document_downloads WHERE document_id IN (SELECT id FROM reset_documents);
 DELETE FROM document_files     WHERE document_id IN (SELECT id FROM reset_documents);
@@ -28,7 +27,7 @@ DELETE FROM documents          WHERE id IN (SELECT id FROM reset_documents);
 UPDATE documents SET reviewed_by_id = NULL WHERE reviewed_by_id IN (SELECT id FROM reset_users);
 
 -- activity of the test accounts on other documents / users
-DELETE FROM document_access    WHERE user_id IN (SELECT id FROM reset_users);
+DELETE FROM pro_orders         WHERE user_id IN (SELECT id FROM reset_users);
 DELETE FROM document_bookmarks WHERE user_id IN (SELECT id FROM reset_users);
 DELETE FROM document_downloads WHERE user_id IN (SELECT id FROM reset_users);
 DELETE FROM user_follows       WHERE follower_id IN (SELECT id FROM reset_users);
@@ -37,22 +36,16 @@ DELETE FROM post_likes         WHERE user_id IN (SELECT id FROM reset_users);
 DELETE FROM post_views         WHERE viewer_id IN (SELECT id FROM reset_users);
 DELETE FROM comment_likes      WHERE user_id IN (SELECT id FROM reset_users);
 DELETE FROM bookmarks          WHERE user_id IN (SELECT id FROM reset_users);
-DELETE FROM ai_requests        WHERE user_id IN (SELECT id FROM reset_users);
 
 -- the accounts themselves
 DELETE FROM user_roles    WHERE user_id IN (SELECT id FROM reset_users);
-DELETE FROM user_profiles WHERE user_id IN (SELECT id FROM reset_users);
 DELETE FROM users         WHERE id IN (SELECT id FROM reset_users);
 
 -- fresh test accounts
-INSERT INTO users (created_at, updated_at, version, username, email, password_hash, status, email_verified, auth_version) VALUES
-  (@now, @now, 0, 'user1', 'user1@example.com', @hash, 'ACTIVE', 1, 0),
-  (@now, @now, 0, 'user2', 'user2@example.com', @hash, 'ACTIVE', 1, 0),
-  (@now, @now, 0, 'mod1',  'mod1@example.com',  @hash, 'ACTIVE', 1, 0);
-
-INSERT INTO user_profiles (created_at, updated_at, version, user_id, display_name)
-  SELECT @now, @now, 0, id, CASE username WHEN 'user1' THEN 'Người dùng 1' WHEN 'user2' THEN 'Người dùng 2' ELSE 'Kiểm duyệt 1' END
-  FROM users WHERE username IN ('user1', 'user2', 'mod1');
+INSERT INTO users (created_at, updated_at, version, username, email, password_hash, status, email_verified, auth_version, display_name) VALUES
+  (@now, @now, 0, 'user1', 'user1@example.com', @hash, 'ACTIVE', 1, 0, 'Người dùng 1'),
+  (@now, @now, 0, 'user2', 'user2@example.com', @hash, 'ACTIVE', 1, 0, 'Người dùng 2'),
+  (@now, @now, 0, 'mod1',  'mod1@example.com',  @hash, 'ACTIVE', 1, 0, 'Kiểm duyệt 1');
 
 INSERT INTO user_roles (created_at, updated_at, version, user_id, role_id)
   SELECT @now, @now, 0, u.id, r.id FROM users u JOIN roles r ON r.name = 'USER'

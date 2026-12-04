@@ -5,14 +5,14 @@ import { useRemote } from '../../../shared/hooks/useRemote';
 import type { CatalogueStats, CategoryInfo, DocumentItem, PageData } from '../types';
 import { DocumentCover, RemoteState } from '../components/LibraryUI';
 import Icon from '../../../shared/components/ui/Icon';
-import '../../../styles/home-dashboard.css';
+import { WeatherChip, dayPart, describeWeather, greeting, useWeather } from '../components/HomeWeather';
 
 /*
  * Trang chủ dạng dashboard:
  * - Lời chào + ô tìm kiếm
  * - 4 thẻ thống kê
  * - Khám phá theo chủ đề
- * - Các hàng tài liệu: mới, tải nhiều, gợi ý
+ * - Các hàng tài liệu: mới, tải nhiều
  * - Hướng dẫn 3 bước và câu hỏi thường gặp
  */
 
@@ -90,7 +90,7 @@ const STEPS = [
 const FAQS = [
   {
     q: 'Tài liệu trên Knowledge Hub có miễn phí không?',
-    a: 'Phần lớn tài liệu là miễn phí. Bạn chỉ cần đăng nhập để tải về; tài liệu có phí được ghi rõ giá trên thẻ tài liệu.',
+    a: 'Phần lớn tài liệu là miễn phí. Bạn chỉ cần đăng nhập để tải về; tài liệu gắn nhãn Pro dành cho tài khoản Pro (29.000đ/tháng hoặc 290.000đ/năm).',
   },
   {
     q: 'Tôi có thể đóng góp tài liệu của mình không?',
@@ -299,6 +299,12 @@ function Faq() {
 export default function HomePage({ user }: { user: Account | null }) {
   const catalogue = useRemote<CatalogueStats>('/documents/stats');
   const name = user ? user.displayName || user.username : null;
+  const weather = useWeather();
+  const part = dayPart();
+  const sky = weather ? describeWeather(weather.code, part) : null;
+  const rainy = !!sky?.rainy;
+  // Hình trang trí lớn ở góc: theo thời tiết nếu có, không thì theo buổi
+  const art = sky ? sky.icon : part === 'night' ? '🌙' : part === 'evening' ? '🌇' : '☀️';
 
   /** Bấm tìm -> chuyển sang trang Thư viện với từ khoá. */
   function search(event: FormEvent<HTMLFormElement>) {
@@ -310,9 +316,15 @@ export default function HomePage({ user }: { user: Account | null }) {
   return (
     <div className="home-dashboard">
       {/* ===== Lời chào và ô tìm kiếm ===== */}
-      <section className="home-welcome">
+      {/* Màu nền đổi theo buổi trong ngày và theo trời mưa / nắng */}
+      <section className={`home-welcome mood-${part}${rainy ? ' is-rainy' : ''}`}>
+        <span className="home-welcome-art" aria-hidden="true">
+          {art}
+        </span>
+        <WeatherChip weather={weather} part={part} />
         <h1>
-          {name ? `Chào mừng trở lại, ${name}!` : 'Chào mừng đến Knowledge Hub!'} <span aria-hidden="true">👋</span>
+          {name ? `${greeting(part)}, ${name}!` : `${greeting(part)}! Chào mừng đến Knowledge Hub`}{' '}
+          <span aria-hidden="true">👋</span>
         </h1>
         <p>Sẵn sàng khám phá hôm nay chứ?</p>
         <form className="home-search" role="search" onSubmit={search}>
@@ -358,7 +370,6 @@ export default function HomePage({ user }: { user: Account | null }) {
       <MaterialRow title="Tài liệu mới" initialSort="newest" />
       <MaterialRow title="Tải nhiều nhất" initialSort="popular" />
       <HowItWorks />
-      <MaterialRow title="Gợi ý cho bạn" initialSort="featured" />
 
       {/* Đã đăng nhập: mời đóng góp tài liệu */}
       {user && (

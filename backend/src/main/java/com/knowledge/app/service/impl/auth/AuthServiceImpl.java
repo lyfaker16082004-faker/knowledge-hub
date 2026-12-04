@@ -69,13 +69,13 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // Bước 3: Tạo tài khoản
-        AdminCreateUserRequest createRequest =
-                new AdminCreateUserRequest(username, request.email(), request.password(), Set.of(RoleName.USER.name()));
+        AdminCreateUserRequest createRequest = new AdminCreateUserRequest(username, request.email(), request.password(),
+                Set.of(RoleName.USER.name()));
         UserResponse created = userService.createAccount(createRequest);
 
         // Bước 4: Tạo hồ sơ (tên hiển thị mặc định = username)
-        UpdateProfileRequest profileRequest =
-                new UpdateProfileRequest(username, null, request.institutionId(), request.facultyId());
+        UpdateProfileRequest profileRequest = new UpdateProfileRequest(username, null, request.institutionId(),
+                request.facultyId());
         profileService.update(created.id(), profileRequest);
 
         return userService.get(created.id());
@@ -95,8 +95,8 @@ public class AuthServiceImpl implements AuthService {
 
         try {
             // Bước 2: Nhờ Spring Security kiểm tra username/mật khẩu
-            UsernamePasswordAuthenticationToken token =
-                    UsernamePasswordAuthenticationToken.unauthenticated(identity.trim(), password);
+            UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken
+                    .unauthenticated(identity.trim(), password);
             Authentication authenticated = authenticationManager.authenticate(token);
             AccountPrincipal principal = (AccountPrincipal) authenticated.getPrincipal();
 
