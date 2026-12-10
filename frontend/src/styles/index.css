@@ -18,6 +18,7 @@
 @import './pages/admin-community.css';
 @import './pages/pro.css';
 @import './pages/admin-extra.css';
+@import './pages/sprint5.css';
 
 /* Chế độ tối (chỉ áp dụng khi <html data-theme="dark">) */
 @import './theme/dark.css';

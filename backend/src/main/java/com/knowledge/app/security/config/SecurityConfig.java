@@ -113,6 +113,9 @@ public class SecurityConfig {
                         "/api/comments/*",
                         "/api/comments/*/vote")
                 .authenticated()
+                // Sprint 5: báo cáo vi phạm và gợi ý cá nhân hoá
+                .requestMatchers(HttpMethod.POST, "/api/reports").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/recommendations/**").authenticated()
 
                 // 4. Còn lại: chặn hết
                 .anyRequest().denyAll());

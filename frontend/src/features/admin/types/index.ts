@@ -76,15 +76,17 @@ export interface AdminTag {
 }
 
 /** Tài liệu tải nhiều nhất (GET /admin/documents/top-downloads). */
+export interface TopDownloadItem {
+  id: number;
+  title: string;
+  category: string | null;
+  accessType: 'FREE' | 'PRO';
+  downloads: number;
+  uniqueUsers: number;
+}
+
 export interface TopDownloads {
   days: number;
   total: number;
-  items: {
-    id: number;
-    title: string;
-    category: string | null;
-    accessType: 'FREE' | 'PRO';
-    downloads: number;
-    uniqueUsers: number;
-  }[];
+  items: TopDownloadItem[];
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "../../../shared/components/ui/Icon";
+import ReportButton from "../../report/ReportButton";
 import { errorMessage, mutate } from "../../../shared/api/http-client";
 import { useRemote } from "../../../shared/hooks/useRemote";
 import type { Account } from "../../auth/types";
@@ -218,6 +219,7 @@ function PostBody({
           <Icon name="share" size={17} />
           Chia sẻ
         </button>
+        <ReportButton targetType="POST" targetId={post.id} user={user} authorId={post.author.id} />
         {(hint || actions.error || error) && (
           <span
             className={actions.error || error ? "cf-inline-error" : "cf-hint"}

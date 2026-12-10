@@ -1,8 +1,8 @@
 import type { Account } from "../../auth/types";
 import Icon from "../../../shared/components/ui/Icon";
-import { useState } from "react";
 import { useRemote } from "../../../shared/hooks/useRemote";
-import type { ProStats, TopDownloads } from "../types";
+import type { ProStats } from "../types";
+import SystemStats from "../components/SystemStats";
 import { money } from "../types";
 import type {
   CatalogueStats,
@@ -56,8 +56,6 @@ export default function AdminDashboard({ user }: { user: Account }) {
   );
   const stats = useRemote<CatalogueStats>("/documents/stats");
   const pro = useRemote<ProStats>("/admin/pro/stats");
-  const [days, setDays] = useState(7);
-  const top = useRemote<TopDownloads>(`/admin/documents/top-downloads?days=${days}&limit=6`);
   const counts = {
     PUBLISHED: useStatusCount("PUBLISHED"),
     PENDING: pending,
@@ -216,6 +214,9 @@ export default function AdminDashboard({ user }: { user: Account }) {
         ))}
       </div>
 
+      {/* Sprint 5: biểu đồ thống kê, Top 10 tài liệu tháng này, gợi ý AI */}
+      <SystemStats />
+
       <div className="adm-dash-grid">
         <Card
           title="Tài liệu chờ duyệt"
@@ -308,53 +309,6 @@ export default function AdminDashboard({ user }: { user: Account }) {
                 </li>
               ))}
             </ul>
-          </Card>
-          <Card
-            title="Tải nhiều nhất"
-            count={top.data ? `${top.data.total} lượt` : "…"}
-            actions={
-              <div className="adm-tabs small" role="tablist" aria-label="Khoảng thời gian">
-                {[
-                  [7, "Tuần"],
-                  [30, "Tháng"],
-                  [0, "Tất cả"],
-                ].map(([value, label]) => (
-                  <button
-                    key={value}
-                    role="tab"
-                    aria-selected={days === value}
-                    onClick={() => setDays(value as number)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            }
-          >
-            {top.loading && !top.data ? (
-              <LoadingRows rows={3} />
-            ) : !top.data?.items.length ? (
-              <EmptyState
-                icon="download"
-                title="Chưa có lượt tải"
-                text={days ? `Không có lượt tải nào trong ${days} ngày qua.` : "Chưa ai tải tài liệu."}
-              />
-            ) : (
-              <ol className="adm-top-list">
-                {top.data.items.map((item) => (
-                  <li key={item.id}>
-                    <div>
-                      <strong title={item.title}>{item.title}</strong>
-                      <small>
-                        {item.category || "Không rõ chủ đề"} · {item.accessType === "PRO" ? "Pro" : "Miễn phí"} ·{" "}
-                        {item.uniqueUsers} người tải
-                      </small>
-                    </div>
-                    <b>{item.downloads}</b>
-                  </li>
-                ))}
-              </ol>
-            )}
           </Card>
           <Card title="Lối tắt">
             <div className="adm-shortcuts">

@@ -1,3 +1,4 @@
+import ReportButton from '../../report/ReportButton';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Account } from '../../auth/types';
 import { useRemote } from '../../../shared/hooks/useRemote';
@@ -294,6 +295,15 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
           </dl>
 
           <div className="dd-assurance"><Icon name="shield" size={15} /><span>Tệp được kiểm tra quyền truy cập khi tải.</span></div>
+          {detail.status === 'PUBLISHED' && (
+            <ReportButton
+              targetType="DOCUMENT"
+              targetId={doc.id}
+              user={user}
+              className="dd-report"
+              label="Báo cáo tài liệu sai / vi phạm"
+            />
+          )}
         </div>
       </div>
     </aside>

@@ -59,6 +59,9 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
   // Đếm số tài liệu chờ duyệt (tải lại mỗi khi đổi trang)
   const pending = useRemote<PageData<ManagedDocument>>(`/admin/documents?status=PENDING&size=1&_=${active}`);
   const pendingCount = pending.data?.totalElements || 0;
+  // Số nội dung bị báo cáo đang chờ xử lý (Sprint 5)
+  const reports = useRemote<number>(`/admin/reports/pending-count?_=${active}`);
+  const reportCount = reports.data || 0;
 
   // Đổi trang thì đóng menu
   useEffect(() => {
@@ -125,6 +128,13 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
             icon="message"
             label="Cộng đồng & Hỏi đáp"
             active={active === 'admin/community'}
+          />
+          <NavLink
+            href="#admin/reports"
+            icon="flag"
+            label="Báo cáo vi phạm"
+            active={active === 'admin/reports'}
+            badge={reportCount}
           />
 
           <NavLink href="#admin/pro" icon="spark" label="Đơn Pro" active={active === 'admin/pro'} />

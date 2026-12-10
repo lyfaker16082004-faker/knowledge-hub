@@ -22,6 +22,7 @@ import AdminDashboard from '../features/admin/pages/AdminDashboard';
 import CommunityAdminPage from '../features/admin/pages/CommunityAdminPage';
 import ProOrdersPage from '../features/admin/pages/ProOrdersPage';
 import CatalogPage from '../features/admin/pages/CatalogPage';
+import ReportsPage from '../features/admin/pages/ReportsPage';
 import Icon from '../shared/components/ui/Icon';
 import ThemeToggle from '../shared/components/ui/ThemeToggle';
 import { ApiError, errorMessage, setAccessToken } from '../shared/api/http-client';
@@ -45,6 +46,7 @@ const KNOWN_PAGES = [
   'admin/community',
   'admin/pro',
   'admin/catalog',
+  'admin/reports',
   'my-documents',
   'home',
   'documents',
@@ -291,6 +293,10 @@ export default function App() {
       if (!isAdmin) return <NoPermission />;
       const tab = new URLSearchParams(route.search).get('tab') || '';
       return <CatalogPage key={route.search} initialTab={tab} />;
+    }
+    if (path === 'admin/reports' && user) {
+      if (!isAdmin) return <NoPermission />;
+      return <ReportsPage key={route.search} />;
     }
     if (path === 'admin/documents/new' && user) {
       if (!isAdmin) return <NoPermission />;

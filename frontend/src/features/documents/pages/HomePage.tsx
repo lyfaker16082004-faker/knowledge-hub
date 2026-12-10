@@ -146,6 +146,117 @@ function MaterialCard({ doc }: { doc: DocumentItem }) {
   );
 }
 
+// =========================================================
+// SPRINT 5 (US5.1): GỢI Ý CÁ NHÂN HOÁ
+// =========================================================
+
+interface RecommendedDocument {
+  document: DocumentItem;
+  score: number;
+  neighborCount: number;
+  source: 'USER_CF' | 'ITEM_CF' | 'POPULAR';
+  reason: string;
+}
+
+interface FacultyTrending {
+  facultyName: string | null;
+  institutionName: string | null;
+  days: number;
+  items: { document: DocumentItem; downloads: number; uniqueUsers: number }[];
+}
+
+/** Thẻ tài liệu kèm một dòng lý do (VD: "3 bạn có cùng sở thích đã tải"). */
+function ReasonCard({ doc, reason, icon }: { doc: DocumentItem; reason: string; icon: string }) {
+  return (
+    <a className="material-card" href={`#document/${doc.id}`} aria-label={`Xem tài liệu: ${doc.title}`}>
+      <DocumentCover doc={doc} />
+      <h3>{doc.title}</h3>
+      <p className="material-reason">
+        <Icon name={icon} size={13} />
+        {reason}
+      </p>
+    </a>
+  );
+}
+
+/** "Gợi ý dành riêng cho bạn" và "Thịnh hành tại Khoa của bạn" (chỉ khi đã đăng nhập). */
+function PersonalSections({ user }: { user: Account }) {
+  const mine = useRemote<{ items: RecommendedDocument[] }>('/recommendations/me?limit=5', String(user.id));
+  const faculty = useRemote<FacultyTrending>('/recommendations/faculty-trending?limit=5', String(user.id));
+  const f = faculty.data;
+
+  return (
+    <>
+      <section className="home-row home-personal">
+        <div className="home-row-head">
+          <div>
+            <h2>
+              <Icon name="spark" size={20} /> Gợi ý dành riêng cho bạn
+            </h2>
+            <p className="home-row-sub">Dựa trên tài liệu mà những bạn có cùng sở thích với bạn đã tải.</p>
+          </div>
+        </div>
+        <RemoteState loading={mine.loading} error={mine.error} onRetry={mine.refresh} />
+        {mine.data && mine.data.items.length > 0 && (
+          <div className="material-row">
+            {mine.data.items.map((r) => (
+              <ReasonCard
+                key={r.document.id}
+                doc={r.document}
+                reason={r.reason}
+                icon={r.source === 'POPULAR' ? 'trending' : 'users'}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="home-row home-personal">
+        <div className="home-row-head">
+          <div>
+            <h2>
+              <Icon name="trending" size={20} /> Thịnh hành tại {f?.facultyName || 'Khoa của bạn'}
+            </h2>
+            <p className="home-row-sub">
+              {f?.facultyName
+                ? `Tài liệu được sinh viên ${f.facultyName}${f.institutionName ? ` · ${f.institutionName}` : ''} tải nhiều nhất ${f.days ? `${f.days} ngày qua` : 'từ trước tới nay'}.`
+                : 'Tài liệu được sinh viên cùng khoa tải nhiều nhất.'}
+            </p>
+          </div>
+        </div>
+        <RemoteState loading={faculty.loading} error={faculty.error} onRetry={faculty.refresh} />
+        {f && !f.facultyName && (
+          <div className="library-empty">
+            <Icon name="institution" size={30} />
+            <h3>Bạn chưa chọn Khoa</h3>
+            <p>
+              <a href="#account">Cập nhật Trường / Khoa</a> trong hồ sơ để xem tài liệu thịnh hành tại khoa của bạn.
+            </p>
+          </div>
+        )}
+        {f && f.facultyName && f.items.length === 0 && (
+          <div className="library-empty">
+            <Icon name="book" size={30} />
+            <h3>Chưa có lượt tải nào trong khoa</h3>
+          </div>
+        )}
+        {f && f.items.length > 0 && (
+          <div className="material-row">
+            {f.items.map((t) => (
+              <ReasonCard
+                key={t.document.id}
+                doc={t.document}
+                reason={`${t.uniqueUsers} bạn cùng khoa đã tải`}
+                icon="download"
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
 /** Một hàng 5 tài liệu, có nút đổi cách sắp xếp. */
 function MaterialRow({ title, initialSort }: { title: string; initialSort: string }) {
   const [sort, setSort] = useState(initialSort);
@@ -366,6 +477,7 @@ export default function HomePage({ user }: { user: Account | null }) {
         />
       </section>
 
+      {user && <PersonalSections user={user} />}
       <TopicSection />
       <MaterialRow title="Tài liệu mới" initialSort="newest" />
       <MaterialRow title="Tải nhiều nhất" initialSort="popular" />

@@ -4,6 +4,7 @@ import Icon from '../../../shared/components/ui/Icon';
 import { errorMessage, mutate } from '../../../shared/api/http-client';
 import type { Account } from '../../auth/types';
 import type { CommentItem } from '../types';
+import ReportButton from '../../report/ReportButton';
 import { OwnerMenu, UserAvatar, authorName, timeAgo } from './PostUI';
 
 /*
@@ -364,6 +365,8 @@ export default function CommentThread({ postId, user, initial, isQuestion, onCou
               <Icon name="reply" size={16} />
               Trả lời
             </button>
+
+            <ReportButton targetType="COMMENT" targetId={item.id} user={user} authorId={item.author?.id} />
 
             {replies.length > 0 && (
               <button type="button" onClick={() => toggleCollapsed(item.id)} aria-expanded={!isCollapsed}>
