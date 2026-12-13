@@ -1,0 +1,10 @@
+numpy
+pandas
+matplotlib
+seaborn
+jupyter
+underthesea
+scikit-learn
+scipy
+sentence-transformers
+torch
