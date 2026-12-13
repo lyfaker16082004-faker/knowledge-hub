@@ -13,23 +13,27 @@ import com.knowledge.app.model.entity.DocumentFile;
 import com.knowledge.app.model.entity.Tag;
 import com.knowledge.app.repository.DocumentDownloadRepository;
 import com.knowledge.app.repository.DocumentFileRepository;
+import com.knowledge.app.repository.DocumentViewRepository;
 
 /**
  * Chuyển entity Document sang các DTO trả về cho frontend.
  *
  * Là một @Component (không phải class static) vì cần truy vấn thêm
- * số lượt tải và định dạng file từ database.
+ * số lượt tải, lượt xem và định dạng file từ database.
  */
 @Component
 public class DocumentMapper {
 
     private final DocumentFileRepository documentFileRepository;
     private final DocumentDownloadRepository documentDownloadRepository;
+    private final DocumentViewRepository documentViewRepository;
 
     public DocumentMapper(DocumentFileRepository documentFileRepository,
-            DocumentDownloadRepository documentDownloadRepository) {
+            DocumentDownloadRepository documentDownloadRepository,
+            DocumentViewRepository documentViewRepository) {
         this.documentFileRepository = documentFileRepository;
         this.documentDownloadRepository = documentDownloadRepository;
+        this.documentViewRepository = documentViewRepository;
     }
 
     /** Document -> DocumentSummary (thông tin tóm tắt). */
@@ -42,12 +46,12 @@ public class DocumentMapper {
             institutionName = document.getInstitution().getName();
         }
 
-        // Thông tin khoa
-        Long facultyId = null;
-        String facultyName = null;
-        if (document.getFaculty() != null) {
-            facultyId = document.getFaculty().getId();
-            facultyName = document.getFaculty().getName();
+        // Thông tin ngành
+        Long majorId = null;
+        String majorName = null;
+        if (document.getMajor() != null) {
+            majorId = document.getMajor().getId();
+            majorName = document.getMajor().getName();
         }
 
         // Thông tin môn học
@@ -66,6 +70,7 @@ public class DocumentMapper {
         tagNames.sort(null);
 
         long downloadCount = documentDownloadRepository.countByDocumentId(document.getId());
+        long viewCount = documentViewRepository.countByDocumentId(document.getId());
 
         return new DocumentSummary(
                 document.getId(),
@@ -75,18 +80,17 @@ public class DocumentMapper {
                 document.getCategory().getId(),
                 document.getCategory().getName(),
                 document.getAccessType(),
-                document.getPrice(),
-                document.getCurrency(),
                 document.getLevel(),
                 document.getLanguage(),
                 document.getCoverStyle(),
                 Boolean.TRUE.equals(document.getFeatured()),
                 document.getPublishedAt(),
                 downloadCount,
+                viewCount,
                 institutionId,
                 institutionName,
-                facultyId,
-                facultyName,
+                majorId,
+                majorName,
                 getFileFormat(document),
                 subjectId,
                 subjectName,

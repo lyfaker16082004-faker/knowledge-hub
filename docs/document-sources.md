@@ -1,6 +1,6 @@
 # Nguồn các tài liệu lấy từ internet
 
-Các file dưới đây được đưa vào thư viện bằng `scripts/import_web_documents.py`, giữ nguyên bản gốc.
+Các file dưới đây được đưa vào thư viện, giữ nguyên bản gốc.
 Mô tả của từng tài liệu trên web cũng ghi nguồn và giấy phép.
 
 | Loại | File | Tác giả / Nguồn | Giấy phép |

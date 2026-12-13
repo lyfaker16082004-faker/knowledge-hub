@@ -383,7 +383,7 @@ export default function SummernoteEditor({ initialValue = '', maxLength = 10000 
         aria-label="Mô tả chi tiết"
         maxLength={maxLength}
         value={value}
-        onChange={() => {}}
+        onChange={() => { }}
       />
 
       {/* ===== Vùng soạn thảo ===== */}

@@ -83,7 +83,7 @@ export default function AboutPage() {
             {
               icon: "users",
               title: "Tôn trọng người học",
-              text: "Hiển thị rõ tài liệu miễn phí hay có phí, để bạn chủ động lựa chọn.",
+              text: "Hiển thị rõ tài liệu miễn phí hay dành cho tài khoản Pro, để bạn chủ động lựa chọn.",
             },
           ].map((item, index) => (
             <article key={item.title}>

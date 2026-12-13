@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  * Bảng posts: bài viết trên bảng tin (câu hỏi hoặc chia sẻ kiến thức).
  */
 @Entity
-@Table(name = "posts")
+@Table(name = "posts", uniqueConstraints = { @UniqueConstraint(name = "uk_posts_slug", columnNames = { "slug" }) })
 public class Post extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "author_id", nullable = false)
@@ -39,31 +39,88 @@ public class Post extends BaseEntity {
     @Column(name = "published_at", nullable = true)
     private LocalDateTime publishedAt;
 
-    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="institution_id")
-    private Institution institution;
-    @ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="faculty_id")
-    private Faculty faculty;
-    public Institution getInstitution(){return institution;}
-    public void setInstitution(Institution value){institution=value;}
-    public Faculty getFaculty(){return faculty;}
-    public void setFaculty(Faculty value){faculty=value;}
+    /** Mỗi bài viết thuộc đúng một chủ đề; một chủ đề có nhiều bài viết. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private Category category;
 
-    public User getAuthor() { return author; }
-    public void setAuthor(User author) { this.author = author; }
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-    public String getSlug() { return slug; }
-    public void setSlug(String slug) { this.slug = slug; }
-    public String getSummary() { return summary; }
-    public void setSummary(String summary) { this.summary = summary; }
-    public String getContent() { return content; }
-    public void setContent(String content) { this.content = content; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-    public String getVisibility() { return visibility; }
-    public void setVisibility(String visibility) { this.visibility = visibility; }
-    public String getPostType() { return postType; }
-    public void setPostType(String postType) { this.postType = postType; }
-    public LocalDateTime getPublishedAt() { return publishedAt; }
-    public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
+    public Category getCategory() {
+        return category;
+    }
+
+    public void setCategory(Category category) {
+        this.category = category;
+    }
+
+    public User getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(User author) {
+        this.author = author;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getVisibility() {
+        return visibility;
+    }
+
+    public void setVisibility(String visibility) {
+        this.visibility = visibility;
+    }
+
+    public String getPostType() {
+        return postType;
+    }
+
+    public void setPostType(String postType) {
+        this.postType = postType;
+    }
+
+    public LocalDateTime getPublishedAt() {
+        return publishedAt;
+    }
+
+    public void setPublishedAt(LocalDateTime publishedAt) {
+        this.publishedAt = publishedAt;
+    }
 }

@@ -11,19 +11,18 @@ export interface DocumentItem {
   summary: string;
   categoryId: number;
   category: string;
-  accessType: 'FREE' | 'PAID'; // Miễn phí hoặc có phí
-  price: number;
-  currency: string;
+  accessType: 'FREE' | 'PRO'; // Miễn phí hoặc chỉ tài khoản Pro
   level: string; // BEGINNER | INTERMEDIATE | ADVANCED
   language: string;
   coverStyle: string;
   featured: boolean;
   publishedAt: string;
   downloads: number;
+  views: number; // Số lượt xem trang chi tiết
   institutionId: number | null;
   institutionName: string | null;
-  facultyId: number | null;
-  facultyName: string | null;
+  majorId: number | null;
+  majorName: string | null;
   fileFormat: string; // PDF, DOCX, MD...
   subjectId: number | null;
   subjectName: string | null;
@@ -55,8 +54,8 @@ export interface CatalogueStats {
   downloads: number;
   institutionId: number | null;
   institutionName: string | null;
-  facultyId: number | null;
-  facultyName: string | null;
+  majorId: number | null;
+  majorName: string | null;
   fileFormat: string;
 }
 
@@ -99,6 +98,8 @@ export interface PersonalStats {
   downloadedDocuments: number;
   downloads: number;
   savedDocuments: number;
+  viewedDocuments: number; // Số tài liệu đã xem
+  viewsReceived: number; // Tổng lượt xem các tài liệu mình đã đăng
 }
 
 /** Tài liệu trong màn hình quản lý (của tác giả hoặc admin). */
@@ -146,13 +147,9 @@ const formatNames: Record<string, string> = {
 // CÁC HÀM HIỂN THỊ
 // =========================================================
 
-/** Hiện giá tài liệu: "Miễn phí" hoặc số tiền theo định dạng Việt Nam. */
-export function priceLabel(doc: DocumentItem) {
-  if (doc.accessType === 'FREE') {
-    return 'Miễn phí';
-  }
-  const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: doc.currency });
-  return formatter.format(doc.price);
+/** Nhãn loại tài liệu: "Miễn phí" (ai cũng tải) hoặc "Pro" (chỉ tài khoản Pro). */
+export function accessLabel(doc: DocumentItem) {
+  return doc.accessType === 'FREE' ? 'Miễn phí' : 'Pro';
 }
 
 /** Đổi số byte sang chuỗi dễ đọc: B, KB hoặc MB. */
@@ -169,4 +166,28 @@ export function fileSize(bytes: number) {
 /** Tên định dạng file bằng tiếng Việt. */
 export function formatName(format: string) {
   return formatNames[format] || format;
+}
+
+/** Một gợi ý trong mục "Gợi ý cho bạn" (GET /users/me/recommendations). */
+export interface RecommendationItem {
+  document: DocumentItem;
+  reason: string; // VD "Vì bạn đã xem: Ngôn ngữ truy vấn SQL"
+  becauseOfId: number | null;
+  becauseOfTitle: string | null;
+  score: number;
+}
+
+/**
+ * mode: personal (theo sở thích), mixed (sở thích + phổ biến), interest (theo chủ đề đã chọn),
+ * major (phổ biến trong ngành), popular (phổ biến chung).
+ */
+export interface Recommendations {
+  mode: 'personal' | 'mixed' | 'interest' | 'major' | 'popular';
+  items: RecommendationItem[];
+}
+
+/** Chủ đề quan tâm (GET / PUT /users/me/interests). hasHistory: đã xem / tải / lưu tài liệu nào chưa. */
+export interface Interests {
+  categoryIds: number[];
+  hasHistory: boolean;
 }

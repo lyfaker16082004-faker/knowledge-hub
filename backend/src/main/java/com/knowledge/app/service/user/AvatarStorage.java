@@ -31,7 +31,7 @@ import com.knowledge.app.config.StoragePaths;
 public class AvatarStorage {
 
     private static final long MAX_FILE_SIZE = AppConstants.MAX_AVATAR_SIZE; // 2 MB
-    private static final int TARGET_SIZE = 512;                    // Thu nhỏ về tối đa 512 px
+    private static final int TARGET_SIZE = 512; // Thu nhỏ về tối đa 512 px
 
     private static final String URL_PREFIX = "/api/avatars/";
     private static final String KEY_PATTERN = "[a-f0-9-]{36}[.]png";

@@ -7,10 +7,11 @@ import PasswordInput from '../../../shared/components/ui/PasswordInput';
 import Icon from '../../../shared/components/ui/Icon';
 import InstitutionPicker from '../../organizations/InstitutionPicker';
 import AvatarPicker from '../components/AvatarPicker';
+import InterestPicker from '../../documents/components/InterestPicker';
 
 /*
  * Trang "Tài khoản của tôi" (#account):
- * - Cột trái: thông tin tài khoản, đổi ảnh đại diện, sửa hồ sơ (tên, giới thiệu, trường/khoa)
+ * - Cột trái: thông tin tài khoản, đổi ảnh đại diện, sửa hồ sơ (tên, giới thiệu, trường/ngành)
  * - Cột phải: đổi mật khẩu
  */
 
@@ -23,7 +24,7 @@ type Props = {
 export default function AccountPage({ user, onChanged, onProfileSaved }: Props) {
   // ----- Hồ sơ -----
   const [institution, setInstitution] = useState(user.organization ? String(user.organization.institutionId) : '');
-  const [faculty, setFaculty] = useState(user.organization?.facultyId ? String(user.organization.facultyId) : '');
+  const [major, setMajor] = useState(user.organization?.majorId ? String(user.organization.majorId) : '');
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
   const [profileError, setProfileError] = useState('');
@@ -32,7 +33,7 @@ export default function AccountPage({ user, onChanged, onProfileSaved }: Props) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  /** Lưu tên hiển thị, giới thiệu và trường/khoa. */
+  /** Lưu tên hiển thị, giới thiệu và trường/ngành. */
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -45,7 +46,7 @@ export default function AccountPage({ user, onChanged, onProfileSaved }: Props) 
         displayName: String(form.get('displayName') || ''),
         bio: String(form.get('bio') || ''),
         institutionId: institution ? Number(institution) : null,
-        facultyId: faculty ? Number(faculty) : null,
+        majorId: major ? Number(major) : null,
       });
       onProfileSaved(updated);
       setProfileMessage('Đã lưu hồ sơ cá nhân.');
@@ -118,8 +119,22 @@ export default function AccountPage({ user, onChanged, onProfileSaved }: Props) 
               <dd>{user.organization?.institutionName || 'Chưa chọn'}</dd>
             </div>
             <div>
-              <dt>Khoa / Chuyên ngành</dt>
-              <dd>{user.organization?.facultyName || 'Không chọn khoa'}</dd>
+              <dt>Ngành học</dt>
+              <dd>{user.organization?.majorName || 'Chưa chọn ngành'}</dd>
+            </div>
+            <div>
+              <dt>Gói tài khoản</dt>
+              <dd>
+                {user.pro ? (
+                  <>
+                    <span className="pro-badge">PRO</span> đến {dateLabel(user.proUntil)}
+                  </>
+                ) : (
+                  <>
+                    Thường · <a href="#pro">Nâng cấp Pro</a>
+                  </>
+                )}
+              </dd>
             </div>
             <div>
               <dt>Ngày tham gia</dt>
@@ -163,11 +178,12 @@ export default function AccountPage({ user, onChanged, onProfileSaved }: Props) 
                 />
               </div>
               <InstitutionPicker
+                allowPropose
                 institutionId={institution}
-                facultyId={faculty}
+                majorId={major}
                 onChange={(i, f) => {
                   setInstitution(i);
-                  setFaculty(f);
+                  setMajor(f);
                 }}
               />
               <button className="button primary" type="submit">
@@ -224,6 +240,19 @@ export default function AccountPage({ user, onChanged, onProfileSaved }: Props) 
               </button>
             </fieldset>
           </form>
+        </section>
+
+        {/* ===== Hàng dưới: chủ đề quan tâm (dùng cho mục Gợi ý cho bạn) ===== */}
+        <section className="panel account-interests">
+          <div className="panel-title">
+            <Icon name="star" />
+            <h2>Chủ đề quan tâm</h2>
+          </div>
+          <p className="muted small">
+            Không bắt buộc. Khi bạn chưa xem tài liệu nào, mục “Gợi ý cho bạn” ở trang chủ sẽ dựa vào các chủ đề này.
+            Sau khi bạn xem, tải, lưu tài liệu, gợi ý tự chuyển sang theo lịch sử của bạn.
+          </p>
+          <InterestPicker variant="settings" />
         </section>
       </div>
     </>

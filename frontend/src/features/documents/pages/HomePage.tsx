@@ -2,17 +2,19 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Account } from '../../auth/types';
 import { useRemote } from '../../../shared/hooks/useRemote';
-import type { CatalogueStats, CategoryInfo, DocumentItem, PageData } from '../types';
-import { DocumentCover, RemoteState } from '../components/LibraryUI';
+import type { CatalogueStats, CategoryInfo, DocumentItem, PageData, Recommendations } from '../types';
+import { DocumentCover, RemoteState, documentLink } from '../components/LibraryUI';
+import InterestPicker from '../components/InterestPicker';
 import Icon from '../../../shared/components/ui/Icon';
-import '../../../styles/home-dashboard.css';
+import { dayArt, dayPart, greeting } from '../components/greeting';
 
 /*
  * Trang chủ dạng dashboard:
  * - Lời chào + ô tìm kiếm
  * - 4 thẻ thống kê
  * - Khám phá theo chủ đề
- * - Các hàng tài liệu: mới, tải nhiều, gợi ý
+ * - Gợi ý cho bạn (khi đã đăng nhập)
+ * - Các hàng tài liệu: mới, tải nhiều
  * - Hướng dẫn 3 bước và câu hỏi thường gặp
  */
 
@@ -90,7 +92,7 @@ const STEPS = [
 const FAQS = [
   {
     q: 'Tài liệu trên Knowledge Hub có miễn phí không?',
-    a: 'Phần lớn tài liệu là miễn phí. Bạn chỉ cần đăng nhập để tải về; tài liệu có phí được ghi rõ giá trên thẻ tài liệu.',
+    a: 'Phần lớn tài liệu là miễn phí. Bạn chỉ cần đăng nhập để tải về; tài liệu gắn nhãn Pro dành cho tài khoản Pro (29.000đ/tháng hoặc 290.000đ/năm).',
   },
   {
     q: 'Tôi có thể đóng góp tài liệu của mình không?',
@@ -98,7 +100,7 @@ const FAQS = [
   },
   {
     q: 'Làm sao tìm tài liệu của trường tôi?',
-    a: 'Trong thư viện, dùng bộ lọc Trường/Tổ chức và Khoa để chỉ xem tài liệu thuộc đơn vị của bạn.',
+    a: 'Trong thư viện, dùng bộ lọc Trường/Tổ chức và Ngành học để chỉ xem tài liệu sát chương trình của bạn.',
   },
   {
     q: 'Tài liệu đã lưu nằm ở đâu?',
@@ -133,16 +135,84 @@ function StatCard({ icon, label, value, text }: StatCardProps) {
   );
 }
 
-/** Thẻ tài liệu nhỏ: ảnh bìa vuông + tên + thời gian. */
-function MaterialCard({ doc }: { doc: DocumentItem }) {
+/**
+ * Thẻ tài liệu nhỏ: ảnh bìa vuông + tên + thời gian.
+ * from: nơi đặt thẻ, gửi kèm khi mở tài liệu để thống kê lượt xem đến từ đâu.
+ * reason: dòng lý do thay cho dòng thời gian (dùng cho mục Gợi ý cho bạn).
+ */
+function MaterialCard({ doc, from = 'home', reason }: { doc: DocumentItem; from?: string; reason?: string }) {
   return (
-    <a className="material-card" href={`#document/${doc.id}`} aria-label={`Xem tài liệu: ${doc.title}`}>
+    <a className="material-card" href={documentLink(doc.id, from)} aria-label={`Xem tài liệu: ${doc.title}`}>
       <DocumentCover doc={doc} />
       <h3>{doc.title}</h3>
-      <p>
-        {timeAgo(doc.publishedAt)} · {doc.downloads} lượt tải
-      </p>
+      {reason ? (
+        <p className="material-reason" title={reason}>
+          {reason}
+        </p>
+      ) : (
+        <p>
+          {timeAgo(doc.publishedAt)} · {doc.views} lượt xem · {doc.downloads} lượt tải
+        </p>
+      )}
     </a>
+  );
+}
+
+// Dòng giới thiệu dưới tiêu đề mục Gợi ý cho bạn, theo cách gợi ý
+const RECOMMEND_NOTE: Record<Recommendations['mode'], string> = {
+  personal: 'Dựa trên tài liệu bạn đã xem, tải và lưu.',
+  mixed: 'Dựa trên vài tài liệu bạn vừa xem, kèm tài liệu được nhiều người quan tâm.',
+  interest: 'Theo các chủ đề bạn quan tâm. Xem thêm tài liệu để gợi ý sát hơn.',
+  major: 'Tài liệu được quan tâm nhiều trong ngành của bạn. Xem thêm tài liệu để gợi ý sát hơn.',
+  popular: 'Tài liệu được nhiều người quan tâm. Xem thêm tài liệu để gợi ý sát hơn.',
+};
+
+/** Đã bấm "Bỏ qua" hộp chọn chủ đề chưa (lưu trên trình duyệt, theo từng tài khoản). */
+function skipKey(userId: number) {
+  return `kh-interests-skipped-${userId}`;
+}
+
+/**
+ * Gợi ý cho bạn: 5 tài liệu theo lịch sử xem / tải / lưu (chỉ khi đã đăng nhập).
+ * Người chưa có lịch sử và chưa chọn chủ đề (mode major / popular): hiện hộp mời chọn chủ đề quan tâm.
+ */
+function RecommendRow({ userId }: { userId: number }) {
+  const recs = useRemote<Recommendations>('/users/me/recommendations?size=5');
+  const [skipped, setSkipped] = useState(() => localStorage.getItem(skipKey(userId)) === '1');
+  const items = recs.data?.items || [];
+  const askInterests = !skipped && (recs.data?.mode === 'major' || recs.data?.mode === 'popular');
+
+  function skip() {
+    localStorage.setItem(skipKey(userId), '1');
+    setSkipped(true);
+  }
+
+  // Lỗi hoặc không có gì để gợi ý thì ẩn cả mục, trang chủ vẫn còn các hàng khác
+  if (recs.error || (!recs.loading && items.length === 0 && !askInterests)) {
+    return null;
+  }
+
+  return (
+    <section className="home-row home-recommend" aria-labelledby="home-recommend-title">
+      <div className="home-row-head">
+        <div>
+          <h2 id="home-recommend-title">Gợi ý cho bạn</h2>
+          {recs.data && <p className="home-row-note">{RECOMMEND_NOTE[recs.data.mode]}</p>}
+        </div>
+      </div>
+
+      {askInterests && <InterestPicker variant="prompt" onSaved={recs.refresh} onSkip={skip} />}
+
+      <RemoteState loading={recs.loading} error="" onRetry={recs.refresh} />
+
+      {items.length > 0 && (
+        <div className="material-row">
+          {items.map((item) => (
+            <MaterialCard key={item.document.id} doc={item.document} from="recommend" reason={item.reason} />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -299,6 +369,7 @@ function Faq() {
 export default function HomePage({ user }: { user: Account | null }) {
   const catalogue = useRemote<CatalogueStats>('/documents/stats');
   const name = user ? user.displayName || user.username : null;
+  const part = dayPart();
 
   /** Bấm tìm -> chuyển sang trang Thư viện với từ khoá. */
   function search(event: FormEvent<HTMLFormElement>) {
@@ -310,15 +381,20 @@ export default function HomePage({ user }: { user: Account | null }) {
   return (
     <div className="home-dashboard">
       {/* ===== Lời chào và ô tìm kiếm ===== */}
-      <section className="home-welcome">
+      {/* Màu nền đổi theo buổi trong ngày */}
+      <section className={`home-welcome mood-${part}`}>
+        <span className="home-welcome-art" aria-hidden="true">
+          {dayArt(part)}
+        </span>
         <h1>
-          {name ? `Chào mừng trở lại, ${name}!` : 'Chào mừng đến Knowledge Hub!'} <span aria-hidden="true">👋</span>
+          {name ? `${greeting(part)}, ${name}!` : `${greeting(part)}! Chào mừng đến Knowledge Hub`}{' '}
+          <span aria-hidden="true">👋</span>
         </h1>
         <p>Sẵn sàng khám phá hôm nay chứ?</p>
         <form className="home-search" role="search" onSubmit={search}>
           <label>
             <Icon name="search" size={18} />
-            <input name="q" aria-label="Tìm tài liệu" placeholder="Nhập tên môn học hoặc tên tài liệu" maxLength={150} />
+            <input name="q" aria-label="Tìm tài liệu" placeholder="Tìm môn học, tài liệu…" maxLength={150} />
           </label>
           <button type="submit" aria-label="Tìm kiếm">
             <Icon name="arrow" size={18} />
@@ -354,11 +430,11 @@ export default function HomePage({ user }: { user: Account | null }) {
         />
       </section>
 
+      {user && <RecommendRow userId={user.id} />}
       <TopicSection />
       <MaterialRow title="Tài liệu mới" initialSort="newest" />
       <MaterialRow title="Tải nhiều nhất" initialSort="popular" />
       <HowItWorks />
-      <MaterialRow title="Gợi ý cho bạn" initialSort="featured" />
 
       {/* Đã đăng nhập: mời đóng góp tài liệu */}
       {user && (

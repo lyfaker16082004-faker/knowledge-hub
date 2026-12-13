@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Dữ liệu đăng nhập. "username" có thể là username hoặc email.
+ * Dữ liệu đăng nhập. Trường "username" (giữ tên cũ cho tương thích) chỉ nhận địa chỉ email.
  */
 public record LoginRequest(
         @NotBlank @Size(max = 254) String username,

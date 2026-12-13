@@ -16,10 +16,8 @@ import com.knowledge.app.common.exception.ApiException;
 import com.knowledge.app.common.response.PageResponse;
 import com.knowledge.app.model.entity.User;
 import com.knowledge.app.model.entity.UserFollow;
-import com.knowledge.app.model.entity.UserProfile;
 import com.knowledge.app.model.enums.UserStatus;
 import com.knowledge.app.repository.UserFollowRepository;
-import com.knowledge.app.repository.UserProfileRepository;
 import com.knowledge.app.repository.UserRepository;
 
 /**
@@ -30,23 +28,19 @@ import com.knowledge.app.repository.UserRepository;
 public class CommunityService {
 
     private final UserRepository userRepository;
-    private final UserProfileRepository userProfileRepository;
     private final UserFollowRepository userFollowRepository;
 
     public CommunityService(UserRepository userRepository,
-            UserProfileRepository userProfileRepository,
             UserFollowRepository userFollowRepository) {
         this.userRepository = userRepository;
-        this.userProfileRepository = userProfileRepository;
         this.userFollowRepository = userFollowRepository;
     }
 
     /** Thông tin một thành viên. */
     public record Member(Long id, String username, String displayName, String bio, String avatarUrl,
-            String institutionName, String facultyName, long followerCount, long followingCount,
+            String institutionName, String majorName, long followerCount, long followingCount,
             boolean following) {
     }
-
 
     // =========================================================
     // THÀNH VIÊN
@@ -120,25 +114,8 @@ public class CommunityService {
 
     /** Chuyển User -> Member (kèm thông tin hồ sơ và số người theo dõi). */
     private Member toMember(User user, Long viewerId) {
-        UserProfile profile = userProfileRepository.findByUserId(user.getId()).orElse(null);
-
-        String displayName = null;
-        String bio = null;
-        String avatarUrl = null;
-        String institutionName = null;
-        String facultyName = null;
-
-        if (profile != null) {
-            displayName = profile.getDisplayName();
-            bio = profile.getBio();
-            avatarUrl = profile.getAvatarUrl();
-            if (profile.getInstitution() != null) {
-                institutionName = profile.getInstitution().getName();
-            }
-            if (profile.getFaculty() != null) {
-                facultyName = profile.getFaculty().getName();
-            }
-        }
+        String institutionName = user.getInstitution() != null ? user.getInstitution().getName() : null;
+        String majorName = user.getMajor() != null ? user.getMajor().getName() : null;
 
         long followerCount = userFollowRepository.followers(user.getId());
         long followingCount = userFollowRepository.following(user.getId());
@@ -147,8 +124,8 @@ public class CommunityService {
         boolean isFollowing = viewerId != null
                 && userFollowRepository.existsByFollowerIdAndFollowingId(viewerId, user.getId());
 
-        return new Member(user.getId(), user.getUsername(), displayName, bio, avatarUrl,
-                institutionName, facultyName, followerCount, followingCount, isFollowing);
+        return new Member(user.getId(), user.getUsername(), user.getDisplayName(), user.getBio(), user.getAvatarUrl(),
+                institutionName, majorName, followerCount, followingCount, isFollowing);
     }
 
     private User findActiveUser(Long userId) {

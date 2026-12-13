@@ -10,7 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * API admin quản lý trường/tổ chức và khoa. Chỉ ADMIN mới gọi được.
+ * API admin quản lý trường/tổ chức và ngành học. Chỉ ADMIN mới gọi được.
  */
 @RestController
 @RequestMapping("/api/admin")
@@ -44,25 +44,25 @@ public class OrganizationAdminController {
         return ApiResponse.ok(null);
     }
 
-    @GetMapping("/institutions/{id}/faculties")
-    public ApiResponse<List<FacultyInfo>> faculties(@PathVariable Long id) {
-        return ApiResponse.ok(service.faculties(id));
+    @GetMapping("/majors")
+    public ApiResponse<List<MajorInfo>> majors() {
+        return ApiResponse.ok(service.majors());
     }
 
-    @PostMapping("/faculties")
+    @PostMapping("/majors")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<FacultyInfo> createFaculty(@Valid @RequestBody FacultyRequest request) {
-        return ApiResponse.ok(service.createFaculty(request));
+    public ApiResponse<MajorInfo> createMajor(@Valid @RequestBody MajorRequest request) {
+        return ApiResponse.ok(service.createMajor(request));
     }
 
-    @PutMapping("/faculties/{id}")
-    public ApiResponse<FacultyInfo> updateFaculty(@PathVariable Long id, @Valid @RequestBody FacultyRequest request) {
-        return ApiResponse.ok(service.updateFaculty(id, request));
+    @PutMapping("/majors/{id}")
+    public ApiResponse<MajorInfo> updateMajor(@PathVariable Long id, @Valid @RequestBody MajorRequest request) {
+        return ApiResponse.ok(service.updateMajor(id, request));
     }
 
-    @DeleteMapping("/faculties/{id}")
-    public ApiResponse<Void> deleteFaculty(@PathVariable Long id) {
-        service.deleteFaculty(id);
+    @DeleteMapping("/majors/{id}")
+    public ApiResponse<Void> deleteMajor(@PathVariable Long id) {
+        service.deleteMajor(id);
         return ApiResponse.ok(null);
     }
 }

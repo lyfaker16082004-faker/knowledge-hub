@@ -1,12 +1,17 @@
 import type { Account } from "../../auth/types";
 import Icon from "../../../shared/components/ui/Icon";
+import { useState } from "react";
 import { useRemote } from "../../../shared/hooks/useRemote";
+import type { ProStats, TopDownloads, TopViews } from "../types";
+import { money } from "../types";
 import type {
   CatalogueStats,
   ManagedDocument,
   PageData,
 } from "../../documents/types";
 import { coverFor } from "../../documents/components/LibraryUI";
+import { BarList, ColumnChart, TrendChart } from "../components/DashboardCharts";
+import { dayArt, dayPart, greeting } from "../../documents/components/greeting";
 import {
   Card,
   EmptyState,
@@ -29,6 +34,35 @@ const statusBars = [
   { key: "ARCHIVED", label: "Đã ẩn", tone: "slate" },
 ];
 
+/** Số liệu biểu đồ từ GET /api/admin/dashboard. */
+type Point = { label: string; value: number };
+type DashboardStats = {
+  days: string[];
+  users: number[];
+  documents: number[];
+  posts: number[];
+  downloads: number[];
+  views: number[];
+  revenue: Point[];
+  categories: Point[];
+  institutions: Point[];
+  viewSources: Point[];
+};
+
+/** Tên tiếng Việt của nguồn vào trang chi tiết (cột source trong document_views). */
+const viewSourceNames: Record<string, string> = {
+  direct: "Truy cập trực tiếp",
+  home: "Trang chủ",
+  library: "Thư viện",
+  search: "Tìm kiếm",
+  related: "Tài liệu liên quan",
+  recommend: "Gợi ý cho bạn",
+  bookmarks: "Đã lưu",
+  history: "Lịch sử xem / tải",
+  profile: "Trang cá nhân",
+  manage: "Quản lý tài liệu",
+};
+
 /** Đếm số tài liệu theo trạng thái (chỉ lấy 1 phần tử để đọc tổng số). */
 function useStatusCount(status: string) {
   return useRemote<PageData<ManagedDocument>>(
@@ -45,13 +79,20 @@ export default function AdminDashboard({ user }: { user: Account }) {
     "/admin/documents?status=PENDING&size=5",
   );
   const stats = useRemote<CatalogueStats>("/documents/stats");
+  const pro = useRemote<ProStats>("/admin/pro/stats");
+  const [days, setDays] = useState(7);
+  const [range, setRange] = useState(30); // Khoảng ngày của biểu đồ hoạt động
+  const chart = useRemote<DashboardStats>(`/admin/dashboard?days=${range}`);
+  const top = useRemote<TopDownloads>(`/admin/documents/top-downloads?days=${days}&limit=6`);
+  const [viewDays, setViewDays] = useState(7);
+  const topViews = useRemote<TopViews>(`/admin/documents/top-views?days=${viewDays}&limit=6`);
   const counts = {
     PUBLISHED: useStatusCount("PUBLISHED"),
     PENDING: pending,
     REJECTED: useStatusCount("REJECTED"),
     ARCHIVED: useStatusCount("ARCHIVED"),
   } as Record<string, { data: PageData<ManagedDocument> | null }>;
-  const failed = [users, documents, pending, stats].some(
+  const failed = [users, documents, pending, stats, pro, chart].some(
     (resource) => resource.error,
   );
   const totalForBars = statusBars.reduce(
@@ -94,6 +135,20 @@ export default function AdminDashboard({ user }: { user: Account }) {
       hint: pendingTotal ? "Cần bạn xem xét" : "Đã xử lý hết",
     },
   ];
+  // Hàng số liệu Pro & doanh thu
+  const p = pro.data;
+  const revenue = [
+    { label: "Tài khoản Pro", value: p ? p.proUsers.toLocaleString("vi-VN") : "—", icon: "spark", tone: "violet", hint: "Đang còn hạn" },
+    { label: "Doanh thu tháng này", value: p ? money(p.revenueThisMonth) : "—", icon: "chart", tone: "green", hint: "Đơn VNPAY đã thanh toán" },
+    { label: "Tổng doanh thu", value: p ? money(p.revenueTotal) : "—", icon: "download", tone: "blue", hint: "Từ trước tới nay" },
+    {
+      label: "Đơn thành công / lỗi",
+      value: p ? `${p.succeeded} / ${p.failed}` : "—",
+      icon: "check",
+      tone: "amber",
+      hint: p ? `${p.pending} đơn đang chờ thanh toán` : "",
+    },
+  ];
   const today = new Date().toLocaleDateString("vi-VN", {
     weekday: "long",
     day: "numeric",
@@ -101,11 +156,20 @@ export default function AdminDashboard({ user }: { user: Account }) {
     year: "numeric",
   });
 
+  // Lời chào giống trang chủ người dùng (màu nền đổi theo buổi)
+  const part = dayPart();
+
   return (
     <div className="adm-dashboard">
       <PageHeader
+        className={`adm-welcome mood-${part}`}
+        before={
+          <span className="home-welcome-art" aria-hidden="true">
+            {dayArt(part)}
+          </span>
+        }
         kicker={today}
-        title={`Xin chào, ${user.displayName || user.username}`}
+        title={`${greeting(part)}, ${user.displayName || user.username}`}
         description="Tình hình hệ thống hôm nay và những việc cần xử lý."
         actions={
           <>
@@ -132,6 +196,8 @@ export default function AdminDashboard({ user }: { user: Account }) {
               documents.refresh();
               pending.refresh();
               stats.refresh();
+              pro.refresh();
+              chart.refresh();
             }}
           >
             Thử lại
@@ -155,6 +221,163 @@ export default function AdminDashboard({ user }: { user: Account }) {
             <Icon name="chevronRight" size={16} />
           </a>
         ))}
+      </div>
+
+      <div className="adm-kpis" aria-label="Pro và doanh thu">
+        {revenue.map((m) => (
+          <a className={`adm-kpi k-${m.tone}`} href="#admin/pro" key={m.label}>
+            <span className="adm-kpi-icon">
+              <Icon name={m.icon} size={20} />
+            </span>
+            <span className="adm-kpi-body">
+              <small>{m.label}</small>
+              <strong>{m.value}</strong>
+              <em>{m.hint}</em>
+            </span>
+            <Icon name="chevronRight" size={16} />
+          </a>
+        ))}
+      </div>
+
+      <Card
+        title="Hoạt động"
+        className="adm-activity"
+        actions={
+          <div className="adm-tabs small" role="tablist" aria-label="Khoảng thời gian của biểu đồ">
+            {[
+              [7, "7 ngày"],
+              [30, "30 ngày"],
+              [90, "90 ngày"],
+            ].map(([value, label]) => (
+              <button key={value} role="tab" aria-selected={range === value} onClick={() => setRange(value as number)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        }
+      >
+        {chart.error ? (
+          <EmptyState icon="refresh" title="Chưa tải được biểu đồ" text={chart.error} />
+        ) : !chart.data ? (
+          <LoadingRows rows={4} />
+        ) : (
+          <TrendChart
+            days={chart.data.days}
+            series={[
+              { key: "users", label: "Thành viên mới", color: "var(--chart-1)", values: chart.data.users },
+              { key: "documents", label: "Tài liệu mới", color: "var(--chart-2)", values: chart.data.documents },
+              { key: "posts", label: "Bài viết mới", color: "var(--chart-3)", values: chart.data.posts },
+              { key: "downloads", label: "Lượt tải", color: "var(--chart-4)", values: chart.data.downloads },
+            ]}
+          />
+        )}
+      </Card>
+
+      {/* Lượt xem tài liệu: biểu đồ riêng (số lượt xem lớn hơn nhiều so với các chuỗi ở trên) */}
+      <div className="adm-dash-grid adm-views-grid">
+        <Card
+          title="Lượt xem tài liệu"
+          count={chart.data ? `${chart.data.views.reduce((a, b) => a + b, 0).toLocaleString("vi-VN")} lượt` : "…"}
+        >
+          {chart.error ? (
+            <EmptyState icon="refresh" title="Chưa tải được biểu đồ" text={chart.error} />
+          ) : !chart.data ? (
+            <LoadingRows rows={4} />
+          ) : (
+            <>
+              <TrendChart
+                days={chart.data.days}
+                height={200}
+                series={[{ key: "views", label: "Lượt xem", color: "var(--chart-1)", values: chart.data.views }]}
+              />
+              <h4 className="adm-subhead">Người xem vào từ đâu</h4>
+              {chart.data.viewSources.length ? (
+                <BarList
+                  items={chart.data.viewSources.map((s) => ({ label: viewSourceNames[s.label] || s.label, value: s.value }))}
+                  unit="lượt xem"
+                />
+              ) : (
+                <EmptyState icon="eye" title="Chưa có lượt xem" text="Chưa ai mở tài liệu trong khoảng này." />
+              )}
+            </>
+          )}
+        </Card>
+        <Card
+          title="Xem nhiều nhất"
+          count={topViews.data ? `${topViews.data.total.toLocaleString("vi-VN")} lượt` : "…"}
+          actions={
+            <div className="adm-tabs small" role="tablist" aria-label="Khoảng thời gian">
+              {[
+                [7, "Tuần"],
+                [30, "Tháng"],
+                [0, "Tất cả"],
+              ].map(([value, label]) => (
+                <button key={value} role="tab" aria-selected={viewDays === value} onClick={() => setViewDays(value as number)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          {topViews.loading && !topViews.data ? (
+            <LoadingRows rows={3} />
+          ) : !topViews.data?.items.length ? (
+            <EmptyState
+              icon="eye"
+              title="Chưa có lượt xem"
+              text={viewDays ? `Không có lượt xem nào trong ${viewDays} ngày qua.` : "Chưa ai xem tài liệu."}
+            />
+          ) : (
+            <ol className="adm-top-list">
+              {topViews.data.items.map((item) => (
+                <li key={item.id}>
+                  <div>
+                    <strong title={item.title}>
+                      <a href={`#document/${item.id}?from=manage`}>{item.title}</a>
+                    </strong>
+                    <small>
+                      {item.category || "Không rõ chủ đề"} · {item.accessType === "PRO" ? "Pro" : "Miễn phí"} ·{" "}
+                      {item.uniqueViewers} người xem
+                    </small>
+                  </div>
+                  <b>{item.views}</b>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+      </div>
+
+      <div className="adm-chart-row">
+        <Card
+          title="Doanh thu Pro"
+          count={chart.data ? money(chart.data.revenue.reduce((a, b) => a + b.value, 0)) : "…"}
+        >
+          {chart.data ? (
+            <>
+              <ColumnChart points={chart.data.revenue} format={money} label="Doanh thu Pro 6 tháng gần nhất" />
+              <p className="adm-chart-note">6 tháng gần nhất · rê chuột vào cột để xem số tiền</p>
+            </>
+          ) : (
+            <LoadingRows rows={3} />
+          )}
+        </Card>
+        <Card title="Tài liệu theo chủ đề">
+          {chart.data ? (
+            <BarList items={chart.data.categories} unit="tài liệu đã công bố" />
+          ) : (
+            <LoadingRows rows={4} />
+          )}
+        </Card>
+        <Card title="Trường nhiều thành viên">
+          {!chart.data ? (
+            <LoadingRows rows={4} />
+          ) : chart.data.institutions.length ? (
+            <BarList items={chart.data.institutions} unit="thành viên" />
+          ) : (
+            <EmptyState icon="users" title="Chưa có dữ liệu" text="Chưa thành viên nào chọn trường." />
+          )}
+        </Card>
       </div>
 
       <div className="adm-dash-grid">
@@ -250,6 +473,53 @@ export default function AdminDashboard({ user }: { user: Account }) {
               ))}
             </ul>
           </Card>
+          <Card
+            title="Tải nhiều nhất"
+            count={top.data ? `${top.data.total} lượt` : "…"}
+            actions={
+              <div className="adm-tabs small" role="tablist" aria-label="Khoảng thời gian">
+                {[
+                  [7, "Tuần"],
+                  [30, "Tháng"],
+                  [0, "Tất cả"],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    role="tab"
+                    aria-selected={days === value}
+                    onClick={() => setDays(value as number)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            {top.loading && !top.data ? (
+              <LoadingRows rows={3} />
+            ) : !top.data?.items.length ? (
+              <EmptyState
+                icon="download"
+                title="Chưa có lượt tải"
+                text={days ? `Không có lượt tải nào trong ${days} ngày qua.` : "Chưa ai tải tài liệu."}
+              />
+            ) : (
+              <ol className="adm-top-list">
+                {top.data.items.map((item) => (
+                  <li key={item.id}>
+                    <div>
+                      <strong title={item.title}>{item.title}</strong>
+                      <small>
+                        {item.category || "Không rõ chủ đề"} · {item.accessType === "PRO" ? "Pro" : "Miễn phí"} ·{" "}
+                        {item.uniqueUsers} người tải
+                      </small>
+                    </div>
+                    <b>{item.downloads}</b>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
           <Card title="Lối tắt">
             <div className="adm-shortcuts">
               <a href="#admin/users">
@@ -262,7 +532,7 @@ export default function AdminDashboard({ user }: { user: Account }) {
               <a href="#admin/organizations">
                 <Icon name="institution" size={17} />
                 <span>
-                  <strong>Trường / Khoa</strong>
+                  <strong>Trường / Ngành</strong>
                   <small>Cập nhật danh mục tổ chức</small>
                 </span>
               </a>

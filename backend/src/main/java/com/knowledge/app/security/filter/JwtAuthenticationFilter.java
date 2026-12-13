@@ -98,8 +98,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Bước 5: Đánh dấu đã đăng nhập
         principal.eraseCredentials(); // Không giữ mật khẩu trong bộ nhớ
-        UsernamePasswordAuthenticationToken authentication =
-                UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
+        UsernamePasswordAuthenticationToken authentication = UsernamePasswordAuthenticationToken
+                .authenticated(principal, null, principal.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(authentication);
     }
 

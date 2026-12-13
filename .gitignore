@@ -1,4 +1,3 @@
-backend/target/
 frontend/node_modules/
 frontend/dist/
 .env
@@ -27,7 +26,7 @@ frontend/playwright-report/
 .vs/
 Thumbs.db
 
-# Python cache (scripts/)
+# Python cache
 __pycache__/
 
 # TypeScript build cache
@@ -35,3 +34,24 @@ __pycache__/
 
 # Gói dữ liệu chia sẻ cho team (gửi riêng, không đưa lên GitHub)
 team-data/
+
+# ----- Backend (Spring Boot / Maven) -----
+backend/target/
+backend/HELP.md
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/build/
+backend/.apt_generated
+backend/.classpath
+backend/.factorypath
+backend/.project
+backend/.settings
+backend/.springBeans
+backend/.sts4-cache
+backend/.vscode/
+*.iws
+*.ipr
+
+# Recommender lab: dữ liệu xuất từ DB, cache Wikipedia, môi trường ảo
+recommender-lab/dataset/
+recommender-lab/.venv/
+recommender-lab/**/.ipynb_checkpoints/

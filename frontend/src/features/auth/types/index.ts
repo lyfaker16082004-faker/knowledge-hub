@@ -1,10 +1,10 @@
-/** Trường / khoa của người dùng. */
+/** Trường / ngành của người dùng. */
 export interface OrganizationInfo {
   institutionId: number;
   institutionName: string;
   institutionType: string;
-  facultyId: number | null;
-  facultyName: string | null;
+  majorId: number | null;
+  majorName: string | null;
 }
 /** Thông tin tài khoản đang đăng nhập. */
 export interface Account {
@@ -20,6 +20,8 @@ export interface Account {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
+  pro: boolean; // Đang là tài khoản Pro (còn hạn)
+  proUntil: string | null; // Hạn Pro
 }
 /** Một trang danh sách tài khoản (màn hình quản trị). */
 export interface AccountPage {

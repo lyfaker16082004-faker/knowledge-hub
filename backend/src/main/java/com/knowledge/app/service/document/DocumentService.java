@@ -29,7 +29,7 @@ public interface DocumentService {
 
     /** Danh sách tài liệu theo bộ lọc. */
     PageResponse<DocumentSummary> catalogue(String q, Long category, String access, int page, int size,
-            String sort, Long institutionId, Long facultyId, boolean global, Long userId, Long subjectId,
+            String sort, Long institutionId, Long majorId, boolean global, Long userId, Long subjectId,
             String tag);
 
     /** Danh sách chủ đề kèm số lượng tài liệu. */
@@ -41,8 +41,8 @@ public interface DocumentService {
     /** Chi tiết một tài liệu. */
     DocumentDetail detail(Long id, Long userId);
 
-    /** Tài liệu liên quan (cùng môn học, cùng nhãn, cùng chủ đề...) để gợi ý ở cuối trang chi tiết. */
-    List<DocumentSummary> related(Long documentId, Long viewerId, int limit);
+    /** Tài liệu liên quan (đã công bố) để gợi ý ở cuối trang chi tiết. */
+    List<DocumentSummary> related(Long id, Long userId, int limit);
 
     /** Tải file của tài liệu. */
     DownloadPayload download(Long documentId, Long fileId, Long userId);
@@ -63,9 +63,6 @@ public interface DocumentService {
 
     void bookmark(Long userId, Long documentId, boolean saved);
 
-    /** Admin cấp quyền đọc tài liệu có phí. */
-    void grant(Long documentId, Long userId);
-
     // ===================== Đăng tải và quản lý =====================
 
     DocumentSummary upload(Long userId, UploadDocumentRequest request, MultipartFile file);
@@ -78,4 +75,10 @@ public interface DocumentService {
 
     /** Admin duyệt tài liệu: APPROVE, REJECT, HIDE, RESTORE. */
     ManagedDocument review(Long adminId, Long id, String action, String note, Long version);
+
+    /** Admin đổi nhanh Miễn phí/Pro và nổi bật ngay trong danh sách (null = giữ nguyên). */
+    ManagedDocument flags(Long adminId, Long id, String accessType, Boolean featured, Long version);
+
+    /** Người đăng đổi tài liệu của mình giữa Miễn phí và Pro. Lên Pro thì về Chờ duyệt; về Miễn phí thì áp dụng ngay. */
+    ManagedDocument changeAccess(Long userId, Long id, String accessType, Long version);
 }

@@ -4,6 +4,7 @@ import type { Account } from '../../features/auth/types';
 import type { ManagedDocument, PageData } from '../../features/documents/types';
 import { useRemote } from '../../shared/hooks/useRemote';
 import Icon from '../../shared/components/ui/Icon';
+import ThemeToggle from '../../shared/components/ui/ThemeToggle';
 import { Avatar } from '../../features/admin/components/AdminUI';
 
 /*
@@ -15,10 +16,13 @@ import { Avatar } from '../../features/admin/components/AdminUI';
 const PAGE_TITLES: Record<string, string> = {
   admin: 'Tổng quan',
   users: 'Người dùng',
-  organizations: 'Trường / Khoa',
+  organizations: 'Trường / Ngành',
   'admin/documents': 'Kho tài liệu',
   'admin/documents/new': 'Thêm giáo trình',
   'admin/community': 'Cộng đồng & Hỏi đáp',
+  'admin/pro': 'Đơn Pro',
+  'admin/catalog': 'Chủ đề & Môn học',
+  'admin/proposals': 'Đề xuất',
 };
 
 type NavLinkProps = {
@@ -56,6 +60,9 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
   // Đếm số tài liệu chờ duyệt (tải lại mỗi khi đổi trang)
   const pending = useRemote<PageData<ManagedDocument>>(`/admin/documents?status=PENDING&size=1&_=${active}`);
   const pendingCount = pending.data?.totalElements || 0;
+  // Đếm đề xuất trường / ngành / môn học chờ duyệt
+  const proposals = useRemote<unknown[]>(`/admin/proposals?_=${active}`);
+  const proposalCount = proposals.data?.length || 0;
 
   // Đổi trang thì đóng menu
   useEffect(() => {
@@ -109,7 +116,7 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
 
           <p>Quản lý</p>
           <NavLink href="#admin/users" icon="users" label="Người dùng" active={active === 'users'} />
-          <NavLink href="#admin/organizations" icon="institution" label="Trường / Khoa" active={active === 'organizations'} />
+          <NavLink href="#admin/organizations" icon="institution" label="Trường / Ngành" active={active === 'organizations'} />
           <NavLink
             href="#admin/documents"
             icon="book"
@@ -122,6 +129,16 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
             icon="message"
             label="Cộng đồng & Hỏi đáp"
             active={active === 'admin/community'}
+          />
+
+          <NavLink href="#admin/pro" icon="spark" label="Đơn Pro" active={active === 'admin/pro'} />
+          <NavLink href="#admin/catalog" icon="tag" label="Chủ đề & Môn học" active={active === 'admin/catalog'} />
+          <NavLink
+            href="#admin/proposals"
+            icon="bulb"
+            label="Đề xuất"
+            active={active === 'admin/proposals'}
+            badge={proposalCount}
           />
 
           <p>Nội dung</p>
@@ -180,6 +197,7 @@ export default function AdminLayout({ children, user, active, onLogout, busy }: 
                 {pendingCount} chờ duyệt
               </a>
             )}
+            <ThemeToggle className="adm-icon-action" size={17} />
             <a className="adm-icon-action" href="#home" aria-label="Xem trang người dùng" data-tip="Trang người dùng">
               <Icon name="eye" size={17} />
             </a>

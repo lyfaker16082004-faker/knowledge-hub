@@ -17,13 +17,15 @@ import DocumentPage from '../features/documents/pages/DocumentPage';
 import ManageDocumentsPage from '../features/documents/pages/ManageDocumentsPage';
 import UploadPage from '../features/documents/pages/UploadPage';
 import AboutPage from '../features/about/AboutPage';
+import ProPage from '../features/pro/ProPage';
 import AdminDashboard from '../features/admin/pages/AdminDashboard';
 import CommunityAdminPage from '../features/admin/pages/CommunityAdminPage';
+import ProOrdersPage from '../features/admin/pages/ProOrdersPage';
+import ProposalsPage from '../features/admin/pages/ProposalsPage';
+import CatalogPage from '../features/admin/pages/CatalogPage';
 import Icon from '../shared/components/ui/Icon';
+import ThemeToggle from '../shared/components/ui/ThemeToggle';
 import { ApiError, errorMessage, setAccessToken } from '../shared/api/http-client';
-import '../styles/public.css';
-import '../styles/sprint2.css';
-import '../styles/side-rail.css';
 
 /*
  * Thành phần gốc của ứng dụng.
@@ -42,10 +44,14 @@ const KNOWN_PAGES = [
   'admin/documents',
   'admin/documents/new',
   'admin/community',
+  'admin/pro',
+  'admin/catalog',
+  'admin/proposals',
   'my-documents',
   'home',
   'documents',
   'about',
+  'pro',
   'mine',
   'account',
   'users',
@@ -279,6 +285,19 @@ export default function App() {
       if (!isAdmin) return <NoPermission />;
       return <CommunityAdminPage key={route.search} />;
     }
+    if (path === 'admin/pro' && user) {
+      if (!isAdmin) return <NoPermission />;
+      return <ProOrdersPage />;
+    }
+    if (path === 'admin/proposals' && user) {
+      if (!isAdmin) return <NoPermission />;
+      return <ProposalsPage />;
+    }
+    if (path === 'admin/catalog' && user) {
+      if (!isAdmin) return <NoPermission />;
+      const tab = new URLSearchParams(route.search).get('tab') || '';
+      return <CatalogPage key={route.search} initialTab={tab} />;
+    }
     if (path === 'admin/documents/new' && user) {
       if (!isAdmin) return <NoPermission />;
       return <UploadPage user={user} adminMode onUploaded={() => navigate('admin/documents')} />;
@@ -319,7 +338,8 @@ export default function App() {
       return <DocumentsPage key={key} search={route.search} user={user} />;
     }
     if (path.startsWith('document/')) {
-      return <DocumentPage key={path} id={idFromPath(path)} user={user} requireLogin={requireLogin} />;
+      return <DocumentPage key={path} id={idFromPath(path)} user={user} requireLogin={requireLogin}
+        from={new URLSearchParams(route.search).get('from') || undefined} />;
     }
     if (path === 'my-documents' && user) {
       // Đường dẫn cũ: mở trang Quản lý cá nhân ở tab "Đã đăng"
@@ -343,6 +363,9 @@ export default function App() {
     // ----- Trang cá nhân -----
     if (path === 'about') {
       return <AboutPage />;
+    }
+    if (path === 'pro') {
+      return <ProPage user={user} search={route.search} onRequireLogin={requireLogin} onPaid={recheck} />;
     }
     if (path === 'mine' && user) {
       return <MyLibraryPage key={route.search} user={user} initialTab={tabFromSearch(route.search)} />;
@@ -416,6 +439,7 @@ export default function App() {
       label: 'Cộng đồng',
       active: path === 'community' || path.startsWith('person/') || path.startsWith('post/'),
     },
+    { path: 'pro', icon: 'spark', label: 'Pro', active: path === 'pro' },
     { path: 'account', icon: 'settings', label: 'Cài đặt', active: path === 'account' },
     { path: 'about', icon: 'help', label: 'Giới thiệu', active: path === 'about' },
   ];
@@ -496,7 +520,10 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <div className="rail-account">{accountArea}</div>
+        <div className="rail-account">
+          <ThemeToggle className="rail-theme" />
+          {accountArea}
+        </div>
       </aside>
 
       {menu && <button className="rail-backdrop" aria-label="Đóng menu" onClick={() => setMenu(false)} />}

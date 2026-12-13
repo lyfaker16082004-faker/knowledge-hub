@@ -4,14 +4,14 @@ import type { CategoryInfo, DocumentItem, PageData } from '../types';
 import { DocumentGrid, RemoteState, Pagination } from '../components/LibraryUI';
 import Icon from '../../../shared/components/ui/Icon';
 import InstitutionPicker from '../../organizations/InstitutionPicker';
+import SubjectPicker from '../components/SubjectPicker';
 import type { Account } from '../../auth/types';
-import '../../../styles/library-page.css';
 
 /*
  * Trang Thư viện tài liệu (#documents).
  * - Ô tìm kiếm
  * - Thanh chủ đề (cuộn ngang) + bảng "Tất cả chủ đề"
- * - Bộ lọc: trường/khoa, môn học, nhãn, miễn phí/có phí
+ * - Bộ lọc: trường/ngành, môn học, nhãn, miễn phí/Pro
  * - Sắp xếp, danh sách kết quả và phân trang
  */
 
@@ -27,7 +27,7 @@ const SORT_OPTIONS: [string, string][] = [
 const ACCESS_OPTIONS: [string, string][] = [
   ['', 'Tất cả'],
   ['FREE', 'Miễn phí'],
-  ['PAID', 'Có phí'],
+  ['PRO', 'Pro'],
 ];
 
 type ActiveFilter = { key: string; label: string; clear: () => void };
@@ -253,7 +253,7 @@ function buildSearchUrl(f: {
   access: string;
   sort: string;
   institution: string;
-  faculty: string;
+  major: string;
   subject: string;
   tag: string;
   page: number;
@@ -262,7 +262,7 @@ function buildSearchUrl(f: {
   if (f.category) url += `&category=${f.category}`;
   if (f.institution) url += `&institutionId=${f.institution}`;
   else url += '&global=true'; // Không chọn trường -> tìm trong toàn bộ thư viện
-  if (f.faculty) url += `&facultyId=${f.faculty}`;
+  if (f.major) url += `&majorId=${f.major}`;
   if (f.subject) url += `&subjectId=${f.subject}`;
   if (f.tag) url += `&tag=${encodeURIComponent(f.tag)}`;
   url += `&page=${f.page}&size=${PAGE_SIZE}`;
@@ -274,7 +274,7 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
   const params = new URLSearchParams(search);
 
   const [institution, setInstitution] = useState(defaultInstitution(params, user));
-  const [faculty, setFaculty] = useState(params.get('facultyId') || '');
+  const [major, setMajor] = useState(params.get('majorId') || '');
   const [q, setQ] = useState(params.get('q') || '');
   const [category, setCategory] = useState(params.get('category') || '');
   const [access, setAccess] = useState('');
@@ -297,10 +297,10 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
     return () => clearTimeout(timer);
   }, [tagInput, tag]);
 
-  const subjects = useRemote<{ id: number; name: string }[]>('/subjects');
+  const [subjectName, setSubjectName] = useState(''); // Tên môn đang chọn (hiện ở chip bộ lọc)
   const categories = useRemote<CategoryInfo[]>('/documents/categories');
   const docs = useRemote<PageData<DocumentItem>>(
-    buildSearchUrl({ q, category, access, sort, institution, faculty, subject, tag, page }),
+    buildSearchUrl({ q, category, access, sort, institution, major, subject, tag, page }),
   );
 
   // Tổng số tài liệu = cộng số tài liệu của từng chủ đề
@@ -320,6 +320,7 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
   }
   function changeCategory(value: string) {
     setCategory(value);
+    setSubject(''); // Môn học thuộc một chủ đề -> đổi chủ đề thì bỏ môn đang chọn
     setPage(0);
   }
   function changeSubject(value: string) {
@@ -339,15 +340,15 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
     setTag('');
     setPage(0);
   }
-  function clearOrganization() {
-    setInstitution('');
-    setFaculty('');
+  function changeOrganization(newInstitution: string, newMajor: string) {
+    setInstitution(newInstitution);
+    setMajor(newMajor);
     setPage(0);
   }
 
   /** Bỏ các bộ lọc ở cột bên trái. */
   function clearSidebarFilters() {
-    clearOrganization();
+    changeOrganization('', '');
     setSubject('');
     clearTag();
     setAccess('');
@@ -368,7 +369,6 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
   }
 
   const categoryName = categories.data?.find((c) => String(c.id) === category)?.name;
-  const subjectName = subjects.data?.find((s) => String(s.id) === subject)?.name;
 
   // Danh sách các bộ lọc đang bật (hiện thành các nút có dấu x)
   const activeFilters: ActiveFilter[] = [];
@@ -385,22 +385,24 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
     activeFilters.push({ key: 'tag', label: `#${tag}`, clear: clearTag });
   }
   if (access) {
-    activeFilters.push({ key: 'access', label: access === 'FREE' ? 'Miễn phí' : 'Có phí', clear: () => changeAccess('') });
+    activeFilters.push({ key: 'access', label: access === 'FREE' ? 'Miễn phí' : 'Pro', clear: () => changeAccess('') });
   }
   if (institution) {
-    const label = faculty ? 'Trường & khoa đã chọn' : 'Trường đã chọn';
-    activeFilters.push({ key: 'institution', label, clear: clearOrganization });
+    activeFilters.push({ key: 'institution', label: 'Trường đã chọn', clear: () => changeOrganization('', major) });
+  }
+  if (major) {
+    activeFilters.push({ key: 'major', label: 'Ngành đã chọn', clear: () => changeOrganization(institution, '') });
   }
 
   // Số bộ lọc đang bật ở cột trái
-  const sidebarCount = [institution, subject, tag, access].filter((v) => v !== '').length;
+  const sidebarCount = [institution, major, subject, tag, access].filter((v) => v !== '').length;
 
   // ----- Phần kết quả -----
   let results = null;
   if (docs.data && docs.data.content.length > 0) {
     results = (
       <>
-        <DocumentGrid documents={docs.data.content} />
+        <DocumentGrid documents={docs.data.content} from={q.trim() ? 'search' : 'library'} />
         {docs.data.totalPages > 1 && <Pagination data={docs.data} page={page} onPage={goToPage} />}
       </>
     );
@@ -459,7 +461,7 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
               name="q"
               defaultValue={q}
               maxLength={150}
-              placeholder="Tìm theo tên hoặc nội dung tài liệu…"
+              placeholder="Tìm tài liệu…"
               aria-label="Tìm tài liệu"
             />
           </label>
@@ -503,25 +505,28 @@ export default function DocumentsPage({ search, user }: { search: string; user: 
             <InstitutionPicker
               emptyLabel="Toàn bộ thư viện"
               institutionId={institution}
-              facultyId={faculty}
-              onChange={(i, f) => {
-                setInstitution(i);
-                setFaculty(f);
-                setPage(0);
-              }}
+              majorId={major}
+              majorEmptyLabel="Tất cả ngành"
+              onChange={changeOrganization}
             />
           </div>
 
           <div className="lib-filter-block">
             <label htmlFor="lib-subject">Môn học</label>
-            <select id="lib-subject" value={subject} onChange={(e) => changeSubject(e.target.value)}>
-              <option value="">Tất cả môn học</option>
-              {subjects.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <SubjectPicker
+              inputId="lib-subject"
+              value={subject}
+              placeholder="Tất cả môn học"
+              categoryId={category}
+              onChange={(id, name, subjectCategory) => {
+                setSubjectName(name);
+                changeSubject(id);
+                // Chọn môn thì chủ đề (hàng tab phía trên) chuyển theo môn
+                if (subjectCategory) {
+                  setCategory(subjectCategory);
+                }
+              }}
+            />
           </div>
 
           <div className="lib-filter-block">

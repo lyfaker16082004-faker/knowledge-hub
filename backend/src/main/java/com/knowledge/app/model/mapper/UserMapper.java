@@ -47,6 +47,8 @@ public class UserMapper {
                 profileService.organization(user.getId()),
                 profile.displayName(),
                 profile.bio(),
-                profile.avatarUrl());
+                profile.avatarUrl(),
+                user.isPro(),
+                user.getProUntil());
     }
 }

@@ -5,7 +5,6 @@ import type { DocumentDetail } from '../types';
 import { fileSize } from '../types';
 import { KIND_INFO, PdfViewer, TextPreview, fileKind } from './PreviewViewers';
 import type { FileKind } from './PreviewViewers';
-import '../../../styles/document-preview.css';
 
 /*
  * Khu vực "Đọc thử tài liệu" trong trang chi tiết.
@@ -78,7 +77,7 @@ export default function DocumentPreview({ detail }: { detail: DocumentDetail }) 
   }
 
   const isPaidLocked =
-    published && !detail.canDownload && !detail.canPreview && detail.document.accessType === 'PAID';
+    published && !detail.canDownload && !detail.canPreview && detail.document.accessType === 'PRO';
 
   // ----- Khung xem của file đang mở -----
   let viewer = null;

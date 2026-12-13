@@ -27,14 +27,14 @@ export async function register(
   email: string,
   password: string,
   institutionId: number | null = null,
-  facultyId: number | null = null,
+  majorId: number | null = null,
 ) {
   return mutate<Account>("/auth/register", "POST", {
     username: username.trim() || undefined,
     email,
     password,
     institutionId,
-    facultyId,
+    majorId,
   });
 }
 /** Đăng xuất: báo backend thu hồi token rồi xoá token trên trình duyệt. */

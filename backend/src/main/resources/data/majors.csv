@@ -1,0 +1,73 @@
+# Danh mục ngành học dùng chung cho mọi trường (thay cho "khoa" riêng của từng trường).
+# Mã ngành 7 chữ số theo Danh mục ngành đào tạo trình độ đại học của Bộ GD&ĐT
+# (Thông tư 09/2022/TT-BGDĐT). CẦN ĐỐI CHIẾU LẠI VỚI DANH MỤC CHÍNH THỨC trước khi dùng thật.
+# Mỗi dòng: mã;tên ngành;lĩnh vực. Mã đã có trong database thì bỏ qua (không ghi đè sửa của admin).
+code;name;field
+7480201;Công nghệ thông tin;Máy tính và CNTT
+7480101;Khoa học máy tính;Máy tính và CNTT
+7480102;Mạng máy tính và truyền thông dữ liệu;Máy tính và CNTT
+7480103;Kỹ thuật phần mềm;Máy tính và CNTT
+7480104;Hệ thống thông tin;Máy tính và CNTT
+7480106;Kỹ thuật máy tính;Máy tính và CNTT
+7480107;Trí tuệ nhân tạo;Máy tính và CNTT
+7480202;An toàn thông tin;Máy tính và CNTT
+7460108;Khoa học dữ liệu;Toán và thống kê
+7460101;Toán học;Toán và thống kê
+7460112;Toán ứng dụng;Toán và thống kê
+7310101;Kinh tế;Khoa học xã hội và hành vi
+7310106;Kinh tế quốc tế;Khoa học xã hội và hành vi
+7310107;Thống kê kinh tế;Khoa học xã hội và hành vi
+7310401;Tâm lý học;Khoa học xã hội và hành vi
+7340101;Quản trị kinh doanh;Kinh doanh và quản lý
+7340115;Marketing;Kinh doanh và quản lý
+7340120;Kinh doanh quốc tế;Kinh doanh và quản lý
+7340121;Kinh doanh thương mại;Kinh doanh và quản lý
+7340122;Thương mại điện tử;Kinh doanh và quản lý
+7340201;Tài chính – Ngân hàng;Kinh doanh và quản lý
+7340301;Kế toán;Kinh doanh và quản lý
+7340302;Kiểm toán;Kinh doanh và quản lý
+7340404;Quản trị nhân lực;Kinh doanh và quản lý
+7340405;Hệ thống thông tin quản lý;Kinh doanh và quản lý
+7510605;Logistics và quản lý chuỗi cung ứng;Công nghệ kỹ thuật
+7380101;Luật;Pháp luật
+7380107;Luật kinh tế;Pháp luật
+7220201;Ngôn ngữ Anh;Nhân văn
+7220204;Ngôn ngữ Trung Quốc;Nhân văn
+7220209;Ngôn ngữ Nhật;Nhân văn
+7220210;Ngôn ngữ Hàn Quốc;Nhân văn
+7320101;Báo chí;Báo chí và thông tin
+7320104;Truyền thông đa phương tiện;Báo chí và thông tin
+7320108;Quan hệ công chúng;Báo chí và thông tin
+7210403;Thiết kế đồ họa;Nghệ thuật
+7520103;Kỹ thuật cơ khí;Kỹ thuật
+7520114;Kỹ thuật cơ điện tử;Kỹ thuật
+7520130;Kỹ thuật ô tô;Kỹ thuật
+7520201;Kỹ thuật điện;Kỹ thuật
+7520207;Kỹ thuật điện tử – viễn thông;Kỹ thuật
+7520216;Kỹ thuật điều khiển và tự động hóa;Kỹ thuật
+7520301;Kỹ thuật hóa học;Kỹ thuật
+7520320;Kỹ thuật môi trường;Kỹ thuật
+7510201;Công nghệ kỹ thuật cơ khí;Công nghệ kỹ thuật
+7510205;Công nghệ kỹ thuật ô tô;Công nghệ kỹ thuật
+7510301;Công nghệ kỹ thuật điện, điện tử;Công nghệ kỹ thuật
+7510302;Công nghệ kỹ thuật điện tử – viễn thông;Công nghệ kỹ thuật
+7510303;Công nghệ kỹ thuật điều khiển và tự động hóa;Công nghệ kỹ thuật
+7580101;Kiến trúc;Kiến trúc và xây dựng
+7580201;Kỹ thuật xây dựng;Kiến trúc và xây dựng
+7580205;Kỹ thuật xây dựng công trình giao thông;Kiến trúc và xây dựng
+7540101;Công nghệ thực phẩm;Sản xuất và chế biến
+7420201;Công nghệ sinh học;Khoa học sự sống
+7440102;Vật lý học;Khoa học tự nhiên
+7440112;Hóa học;Khoa học tự nhiên
+7620110;Khoa học cây trồng;Nông, lâm nghiệp và thủy sản
+7850101;Quản lý tài nguyên và môi trường;Môi trường và bảo vệ môi trường
+7720101;Y khoa;Sức khỏe
+7720201;Dược học;Sức khỏe
+7720301;Điều dưỡng;Sức khỏe
+7720501;Răng – Hàm – Mặt;Sức khỏe
+7140201;Giáo dục Mầm non;Khoa học giáo dục và đào tạo giáo viên
+7140202;Giáo dục Tiểu học;Khoa học giáo dục và đào tạo giáo viên
+7140209;Sư phạm Toán học;Khoa học giáo dục và đào tạo giáo viên
+7140231;Sư phạm Tiếng Anh;Khoa học giáo dục và đào tạo giáo viên
+7810103;Quản trị dịch vụ du lịch và lữ hành;Du lịch, khách sạn, thể thao và dịch vụ cá nhân
+7810201;Quản trị khách sạn;Du lịch, khách sạn, thể thao và dịch vụ cá nhân

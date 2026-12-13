@@ -3,14 +3,13 @@ import type { Account } from '../../auth/types';
 import { useRemote } from '../../../shared/hooks/useRemote';
 import { downloadFile, mutate, errorMessage } from '../../../shared/api/http-client';
 import Icon from '../../../shared/components/ui/Icon';
-import type { DocumentDetail } from '../types';
-import { priceLabel, fileSize, levelNames, formatName, documentStatuses } from '../types';
-import { DocumentCover, RemoteState } from '../components/LibraryUI';
+import type { DocumentDetail, DocumentItem } from '../types';
+import { accessLabel, fileSize, levelNames, formatName, documentStatuses } from '../types';
+import { DocumentCover, DocumentGrid, RemoteState } from '../components/LibraryUI';
 import DocumentPreview from '../components/DocumentPreview';
 import { DocumentDescription } from '../components/DocumentDescription';
-import RelatedDocuments from '../components/RelatedDocuments';
 
-type Props = { id: number; user: Account | null; requireLogin: () => void };
+type Props = { id: number; user: Account | null; requireLogin: () => void; from?: string };
 
 /** Ngày dạng dd/mm/yyyy. Backend trả thời gian UTC không có "Z" nên phải thêm vào. */
 function dateOnly(value: string | null) {
@@ -20,14 +19,55 @@ function dateOnly(value: string | null) {
 
 const languageNames: Record<string, string> = { vi: 'Tiếng Việt', en: 'Tiếng Anh' };
 
-export default function DocumentPage({ id, user, requireLogin }: Props) {
+/**
+ * Mã ngẫu nhiên của trình duyệt cho khách chưa đăng nhập, để backend không đếm trùng lượt xem
+ * khi tải lại trang. Không chứa thông tin cá nhân; backend chỉ lưu mã băm của nó.
+ */
+function visitorId() {
+  const KEY = 'kh-visitor';
+  try {
+    let value = localStorage.getItem(KEY);
+    if (!value) {
+      value = crypto.randomUUID();
+      localStorage.setItem(KEY, value);
+    }
+    return value;
+  } catch {
+    return ''; // localStorage bị chặn -> không ghi lượt xem của khách
+  }
+}
+
+/**
+ * Lần gửi lượt xem gần nhất theo (tài liệu, người xem). Chặn gửi 2 lần liền nhau khi React
+ * chạy effect hai lần (StrictMode) - hai yêu cầu song song sẽ cùng qua bước chống trùng của backend.
+ */
+const lastSent = new Map<string, number>();
+function shouldSendView(key: string) {
+  const now = Date.now();
+  if (now - (lastSent.get(key) || 0) < 10_000) return false;
+  lastSent.set(key, now);
+  return true;
+}
+
+export default function DocumentPage({ id, user, requireLogin, from }: Props) {
   const resource = useRemote<DocumentDetail>(`/documents/${id}`, String(user?.id || 0));
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
-  // Khi bấm sang một tài liệu liên quan, cuộn lên đầu trang
+  // Mở tài liệu khác thì cuộn lên đầu trang
   useEffect(() => { window.scrollTo({ top: 0 }); }, [id]);
+
+  // Ghi một lượt xem khi mở trang. Backend tự bỏ qua nếu vừa xem trong 30 phút hoặc là tác giả.
+  const userId = user?.id || 0;
+  const refreshDetail = resource.refresh;
+  useEffect(() => {
+    if (!shouldSendView(`${id}:${userId}`)) return;
+    mutate<boolean>(`/documents/${id}/views`, 'POST', { source: from || 'direct', visitor: userId ? null : visitorId() })
+      .then((recorded) => { if (recorded) refreshDetail(); }) // cập nhật số lượt xem vừa tăng
+      .catch(() => { /* không ảnh hưởng việc xem tài liệu */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, userId]);
 
   async function download(fileId: number, fileName: string) {
     if (!user) { requireLogin(); return; }
@@ -91,9 +131,34 @@ export default function DocumentPage({ id, user, requireLogin }: Props) {
             onToggleSave={toggleSave} />
         </div>
 
-        <RelatedDocuments document={detail.document} />
+        <RelatedDocuments id={id} doc={detail.document} />
       </>}
     </div>
+  );
+}
+
+/* =========================================================
+   CUỐI TRANG: TÀI LIỆU LIÊN QUAN
+   (cùng môn học, nhãn, chủ đề hoặc ngành - backend chấm điểm và xếp hạng)
+   ========================================================= */
+function RelatedDocuments({ id, doc }: { id: number; doc: DocumentItem }) {
+  const related = useRemote<DocumentItem[]>(`/documents/${id}/related?limit=6`);
+  const items = related.data || [];
+
+  // Không có tài liệu nào liên quan thì ẩn hẳn mục này
+  if (!related.loading && items.length === 0) return null;
+
+  return (
+    <section className="dd-related" aria-labelledby="dd-related-title">
+      <div className="dd-related-head">
+        <h2 id="dd-related-title">Tài liệu liên quan</h2>
+        <a href={`#documents?category=${doc.categoryId}&global=true`}>
+          Xem thêm về {doc.category}
+          <Icon name="arrow" size={15} />
+        </a>
+      </div>
+      {related.loading && !related.data ? <div className="dd-related-loading"><span className="spinner" /></div> : <DocumentGrid documents={items} from="related" />}
+    </section>
   );
 }
 
@@ -114,7 +179,7 @@ function DocumentHeader({ detail, user }: { detail: DocumentDetail; user: Accoun
       </nav>
 
       <div className="dd-badges">
-        <span className={`dd-badge ${isFree ? 'is-free' : 'is-paid'}`}>{isFree ? 'Miễn phí' : 'Có phí'}</span>
+        <span className={`dd-badge ${isFree ? 'is-free' : 'is-paid'}`}>{accessLabel(doc)}</span>
         <span className="dd-badge">{levelNames[doc.level] || doc.level}</span>
         <span className="dd-badge">{formatName(doc.fileFormat || 'MD')}</span>
       </div>
@@ -137,6 +202,7 @@ function DocumentHeader({ detail, user }: { detail: DocumentDetail; user: Accoun
             <span>Cập nhật {dateOnly(doc.publishedAt)}</span>
           </div>
         </div>
+        <span className="dd-meta-item"><Icon name="eye" size={16} />{doc.views} lượt xem</span>
         <span className="dd-meta-item"><Icon name="download" size={16} />{doc.downloads} lượt tải</span>
         <span className="dd-meta-item"><Icon name="book" size={16} />{detail.files.length} tệp</span>
         {detail.canManage && <a className="button secondary compact dd-manage" href={manageLink}><Icon name="edit" size={15} />Quản lý</a>}
@@ -145,7 +211,7 @@ function DocumentHeader({ detail, user }: { detail: DocumentDetail; user: Accoun
       {(doc.institutionName || doc.subjectName) && (
         <div className="dd-chips">
           {doc.institutionName && (
-            <span className="dd-chip"><Icon name="institution" size={15} />{doc.institutionName}{doc.facultyName && ` · ${doc.facultyName}`}</span>
+            <span className="dd-chip"><Icon name="institution" size={15} />{doc.institutionName}{doc.majorName && ` · ${doc.majorName}`}</span>
           )}
           {doc.subjectName && <span className="dd-chip"><Icon name="bulb" size={15} />{doc.subjectName}</span>}
         </div>
@@ -253,7 +319,7 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
   if (busy) downloadLabel = 'Đang xử lý…';
   else if (detail.status !== 'PUBLISHED') downloadLabel = 'Chưa công bố';
   else if (!user) downloadLabel = 'Đăng nhập để tải';
-  else if (!detail.canDownload) downloadLabel = 'Cần quyền truy cập';
+  else if (!detail.canDownload) downloadLabel = 'Cần tài khoản Pro';
 
   const downloadDisabled = busy || (!!user && !detail.canDownload) || !detail.files.length;
 
@@ -263,9 +329,11 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
         <DocumentCover doc={doc} large />
 
         <div className="dd-panel-body">
-          <span className="dd-panel-label">Giá tài liệu</span>
-          <strong className={`dd-price${isFree ? ' is-free' : ''}`}>{priceLabel(doc)}</strong>
-          <p className="dd-muted">{isFree ? 'Tải miễn phí sau khi đăng nhập.' : 'Tài liệu có phí, cần được cấp quyền trước khi tải.'}</p>
+          <span className="dd-panel-label">Loại tài liệu</span>
+          <strong className={`dd-price${isFree ? ' is-free' : ''}`}>{accessLabel(doc)}</strong>
+          <p className="dd-muted">
+            {isFree ? 'Tải miễn phí sau khi đăng nhập.' : 'Tài liệu Pro: tài khoản Pro tải được không giới hạn.'}
+          </p>
 
           <button className="button primary full" disabled={downloadDisabled} onClick={onDownload}>
             <Icon name={detail.canDownload || !user ? 'download' : 'lock'} size={18} />{downloadLabel}
@@ -279,7 +347,10 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
           {notice && <div className="dd-alert" role="status">{notice}</div>}
 
           {!isFree && !detail.canDownload && (
-            <div className="paid-note">Thanh toán trực tuyến chưa được mở. Liên hệ quản trị viên để được cấp quyền truy cập.</div>
+            <div className="paid-note">
+              Nâng cấp tài khoản Pro (29.000đ/tháng hoặc 290.000đ/năm) để tải tất cả tài liệu Pro.{' '}
+              <a href="#pro">Nâng cấp Pro</a>
+            </div>
           )}
 
           <dl className="dd-facts">
@@ -287,6 +358,7 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
             <div><dt>Dung lượng</dt><dd>{totalSize ? fileSize(totalSize) : '—'}</dd></div>
             <div><dt>Trình độ</dt><dd>{levelNames[doc.level] || doc.level}</dd></div>
             <div><dt>Ngôn ngữ</dt><dd>{languageNames[doc.language] || doc.language}</dd></div>
+            <div><dt>Lượt xem</dt><dd>{doc.views}</dd></div>
             <div><dt>Lượt tải</dt><dd>{doc.downloads}</dd></div>
             <div><dt>Ngày đăng</dt><dd>{dateOnly(doc.publishedAt)}</dd></div>
           </dl>

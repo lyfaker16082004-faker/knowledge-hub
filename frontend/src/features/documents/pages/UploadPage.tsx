@@ -6,6 +6,7 @@ import { fileSize } from '../types';
 import { useRemote } from '../../../shared/hooks/useRemote';
 import { uploadDocument, mutate, errorMessage } from '../../../shared/api/http-client';
 import InstitutionPicker from '../../organizations/InstitutionPicker';
+import SubjectPicker from '../components/SubjectPicker';
 import Icon from '../../../shared/components/ui/Icon';
 import SummernoteEditor from '../components/SummernoteEditor';
 
@@ -34,26 +35,25 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
   const isAdmin = user.roles.includes('ADMIN');
 
   const categories = useRemote<Option[]>('/categories');
-  const subjects = useRemote<Option[]>('/subjects');
 
-  // Giá trị ban đầu của trường/khoa: lấy từ tài liệu cũ, nếu không có thì lấy từ hồ sơ người dùng
+  // Giá trị ban đầu của trường/ngành: lấy từ tài liệu cũ, nếu không có thì lấy từ hồ sơ người dùng
   let startInstitution = '';
-  let startFaculty = '';
+  let startMajor = '';
   if (existing?.institutionId) {
     startInstitution = String(existing.institutionId);
   } else if (user.organization) {
     startInstitution = String(user.organization.institutionId);
   }
-  if (existing?.facultyId) {
-    startFaculty = String(existing.facultyId);
-  } else if (user.organization?.facultyId) {
-    startFaculty = String(user.organization.facultyId);
+  if (existing?.majorId) {
+    startMajor = String(existing.majorId);
+  } else if (user.organization?.majorId) {
+    startMajor = String(user.organization.majorId);
   }
 
   const [categoryId, setCategoryId] = useState(existing?.categoryId ? String(existing.categoryId) : '');
   const [subjectId, setSubjectId] = useState(existing?.subjectId ? String(existing.subjectId) : '');
   const [institution, setInstitution] = useState(startInstitution);
-  const [faculty, setFaculty] = useState(startFaculty);
+  const [major, setMajor] = useState(startMajor);
   const [access, setAccess] = useState<string>(existing?.accessType || 'FREE');
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -100,12 +100,11 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
       title: fields.get('title'),
       summary: fields.get('summary'),
       description: fields.get('description'),
-      categoryId: Number(fields.get('categoryId')),
+      categoryId: categoryId ? Number(categoryId) : null, // Có môn học thì backend lấy chủ đề của môn
       level: fields.get('level'),
       accessType: access,
-      price: access === 'FREE' ? 0 : Number(fields.get('price')),
       institutionId: institution ? Number(institution) : null,
-      facultyId: faculty ? Number(faculty) : null,
+      majorId: major ? Number(major) : null,
       subjectId: fields.get('subjectId') ? Number(fields.get('subjectId')) : null,
       tags: tags,
     };
@@ -180,7 +179,7 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                   defaultValue={existing?.title}
                   required
                   maxLength={255}
-                  placeholder="Ví dụ: Đề ôn tập Lập trình Java cuối kỳ"
+                  placeholder="VD: Đề ôn tập Java cuối kỳ"
                 />
               </label>
 
@@ -202,6 +201,25 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                 <SummernoteEditor initialValue={initial?.description} />
               </div>
 
+              <div className="field">
+                <label htmlFor="upload-subject">Môn học</label>
+                <SubjectPicker
+                  inputId="upload-subject"
+                  name="subjectId"
+                  value={subjectId}
+                  placeholder="Tìm môn học…"
+                  allowPropose
+                  proposeCategoryId={categoryId}
+                  onChange={(id, _name, subjectCategory) => {
+                    setSubjectId(id);
+                    if (subjectCategory) {
+                      setCategoryId(subjectCategory); // Chủ đề tự điền theo môn
+                    }
+                  }}
+                />
+                <small>Không thấy môn của bạn? Chọn chủ đề bên dưới rồi gõ tên môn để đề xuất thêm.</small>
+              </div>
+
               <div className="upload-two-columns">
                 <label className="field">
                   Chủ đề
@@ -211,7 +229,7 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                     required
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    disabled={categories.loading || !!categories.error}
+                    disabled={!!subjectId || categories.loading || !!categories.error}
                   >
                     <option value="" disabled>
                       Chọn chủ đề
@@ -222,6 +240,7 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                       </option>
                     ))}
                   </select>
+                  {subjectId && <small>Tự theo môn học đã chọn.</small>}
                 </label>
 
                 <label className="field">
@@ -243,23 +262,6 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                   </button>
                 </div>
               )}
-
-              <label className="field">
-                Môn học
-                <select
-                  aria-label="Môn học"
-                  name="subjectId"
-                  value={subjectId}
-                  onChange={(e) => setSubjectId(e.target.value)}
-                >
-                  <option value="">Không chọn môn học</option>
-                  {subjects.data?.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
 
               <label className="field">
                 Nhãn (Tags)
@@ -312,15 +314,15 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
               )}
             </section>
 
-            {/* ===== Cột phải: trường/khoa và hình thức chia sẻ ===== */}
+            {/* ===== Cột phải: trường/ngành và hình thức chia sẻ ===== */}
             <aside className="upload-aside">
               <section className="panel">
                 <div className="panel-title">
                   <Icon name="institution" />
-                  <h2>Trường và chuyên ngành</h2>
+                  <h2>Trường và ngành học</h2>
                 </div>
                 <p className="muted small">
-                  Tài liệu của thành viên tự động dùng trường/khoa trong hồ sơ. Quản trị viên có thể chọn tổ chức cho
+                  Tài liệu của thành viên tự động dùng trường/ngành trong hồ sơ. Quản trị viên có thể chọn tổ chức cho
                   giáo trình chuẩn.
                 </p>
 
@@ -329,10 +331,10 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                   <InstitutionPicker
                     emptyLabel="Không gắn trường — tài liệu toàn cầu"
                     institutionId={institution}
-                    facultyId={faculty}
+                    majorId={major}
                     onChange={(i, f) => {
                       setInstitution(i);
-                      setFaculty(f);
+                      setMajor(f);
                     }}
                   />
                 ) : (
@@ -340,7 +342,7 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                     <strong>
                       {existing?.institutionName || user.organization?.institutionName || 'Tài liệu toàn cầu'}
                     </strong>
-                    <p>{existing?.facultyName || user.organization?.facultyName || 'Không gắn khoa'}</p>
+                    <p>{existing?.majorName || user.organization?.majorName || 'Không gắn ngành'}</p>
                     <a className="text-button" href="#account">
                       Cập nhật hồ sơ
                     </a>
@@ -357,30 +359,12 @@ export default function UploadPage({ user, onUploaded, initial, adminMode = fals
                   Loại tài liệu
                   <select value={access} onChange={(event) => setAccess(event.target.value)}>
                     <option value="FREE">Miễn phí</option>
-                    <option value="PAID">Có phí</option>
+                    <option value="PRO">Pro (chỉ tài khoản Pro tải được)</option>
                   </select>
                 </label>
 
-                {access === 'PAID' ? (
-                  <>
-                    <label className="field">
-                      Giá (VNĐ)
-                      <input
-                        type="number"
-                        name="price"
-                        defaultValue={existing?.price}
-                        required
-                        min={1}
-                        max={9999999999}
-                        step={1}
-                        placeholder="Nhập giá tài liệu"
-                      />
-                    </label>
-                    <p className="paid-note">
-                      Chưa có thanh toán trực tuyến. Người đọc cần được quản trị viên cấp quyền trước khi tải tài liệu
-                      có phí.
-                    </p>
-                  </>
+                {access === 'PRO' ? (
+                  <p className="paid-note">Chỉ tài khoản Pro mới tải được. Mọi người vẫn xem thử được vài trang đầu.</p>
                 ) : (
                   <p className="muted small">Thành viên đăng nhập có thể tải tài liệu miễn phí của bạn.</p>
                 )}

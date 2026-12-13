@@ -7,7 +7,8 @@ import jakarta.persistence.*;
  * Bảng categories: chủ đề dùng chung cho tài liệu và bài viết.
  */
 @Entity
-@Table(name = "categories")
+@Table(name = "categories", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_categories_slug", columnNames = { "slug" }) })
 public class Category extends BaseEntity {
     @Column(name = "name", nullable = false, length = 100)
     private String name;

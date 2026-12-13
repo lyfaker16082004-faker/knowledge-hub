@@ -1,0 +1,110 @@
+/* =========================================================
+   GIAO DIỆN ĐIỆN THOẠI
+   Nạp sau cùng (sau theme) để gom mọi chỉnh sửa cho màn hình hẹp
+   vào một chỗ. Chỉ chỉnh bố cục / kích thước, không đổi màu.
+   ========================================================= */
+
+@media (max-width: 640px) {
+
+/* ---------- Trang chủ ---------- */
+
+/* Hình mặt trời/trăng trang trí đè lên lời chào -> ẩn trên điện thoại */
+.home-welcome-art { display: none; }
+
+/* 4 ô số liệu: gọn thành 1 hàng, chỉ số + nhãn */
+.home-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 18px 0 26px; }
+.home-stat-card { flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 12px 4px; text-align: center; }
+.home-stat-icon, .home-stat-card p { display: none; }
+.home-stat-body strong { font-size: 20px; line-height: 1.2; }
+.home-stat-body span { font-size: 11.5px; }
+
+/* Ô chủ đề: thu nhỏ biểu tượng, bỏ mũi tên để nhường chỗ cho tên */
+.home-topic { gap: 10px; padding: 10px 12px; }
+.home-topic-icon { width: 32px; height: 32px; flex-shrink: 0; }
+.home-topic > svg { display: none; }
+.home-topic strong { font-size: 13px; }
+
+/* 3 bước: biểu tượng bên trái, chữ bên phải, bỏ số to */
+.home-steps li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 14px; }
+.home-steps li > :not(.home-step-icon):not(.home-step-number) { grid-column: 2; }
+.home-steps .home-step-icon { grid-row: 1 / span 2; }
+.home-steps h3 { margin: 0 0 2px; }
+.home-steps p { margin: 0; }
+.home-step-number { top: 10px; right: 12px; font-size: 18px; }
+}
+
+@media (max-width: 600px) {
+
+/* ---------- Thẻ tài liệu (thư viện, tài liệu liên quan, hồ sơ) ----------
+   Dạng danh sách ngang: ảnh nhỏ bên trái, thông tin bên phải.
+   Bỏ tiêu đề in trên ảnh (đã có tiêu đề bên cạnh) và các dòng phụ. */
+.document-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.document-grid .document-card-link { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; }
+.document-grid .document-cover { width: 92px; height: 116px; min-height: 0; margin: 0; border-radius: 10px; }
+.document-grid .document-cover-title { display: none; }
+.document-grid .cover-format { font-size: 9.5px; }
+.document-grid .document-card-body { padding: 0; }
+.document-grid .card-topline { gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.document-grid .document-card h3 { margin: 2px 0 4px; font-size: 14.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.document-grid .document-card-body > p, .document-grid .document-organization, .document-grid .card-bottom { display: none; }
+.document-grid .card-meta { margin-top: 4px; padding: 0; border: 0; font-size: 12px; }
+.document-grid .document-card:hover { transform: none; }
+
+/* ---------- Trang chi tiết tài liệu ----------
+   Thứ tự: tiêu đề -> khối tải/lưu -> nội dung. dd-main "trong suốt"
+   để các phần con xếp cùng cấp với khối bên phải. */
+.dd-layout { gap: 16px; }
+.dd-main { display: contents; }
+.dd-main > * { order: 1; min-width: 0; }
+.dd-main > .dd-header { order: -2; }
+.dd-aside { order: -1; }
+.dd-panel .document-cover.cover-large { height: 140px; }
+.dd-panel .document-cover-title { display: none; }
+
+/* Tệp đính kèm: tên tệp đủ một hàng, nút tải xuống hàng dưới */
+.dd-file-info { flex: 1 1 calc(100% - 54px); }
+.dd-file-info strong { white-space: normal; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px) {
+/* Thẻ cộng đồng: nhãn loại bài lên hàng trên, tác giả + thời gian dùng cả chiều ngang */
+.cf-card-head { flex-wrap: wrap; row-gap: 8px; }
+.cf-card-head .cf-badge { order: -1; }
+.cf-card-head .cf-author { flex: 1 1 100%; min-width: 0; }
+
+/* Ảnh thẻ tài liệu vừa khít phần chữ */
+.document-grid .document-cover { height: 100px; }
+}
+
+/* Menu trượt trên điện thoại/máy tính bảng: làm mờ rõ phần phía sau
+   để không thấy chữ bị thanh menu cắt ngang */
+@media (max-width: 860px) {
+.rail-backdrop, :root[data-theme="dark"] .rail-backdrop { background-color: #0a0c1c99; backdrop-filter: blur(2px); }
+}
+
+@media (max-width: 640px) {
+.home-topic strong { -webkit-line-clamp: 3; }
+}
+
+/* ---------- Admin trên màn hẹp ---------- */
+@media (max-width: 860px) {
+/* Bảng dạng thẻ: cho chữ xuống dòng, không tràn ngang */
+.adm-table, .adm-table tbody, .adm-table tr, .adm-table td { white-space: normal; min-width: 0; }
+.adm-table td > * { min-width: 0; }
+.adm-post-title, .adm-post-title strong { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+
+/* Thanh lọc: ô chọn giữ đủ chữ, ô tìm xuống hàng khi chật */
+.adm-docs-search { flex-wrap: wrap; }
+.adm-docs-search .adm-select { flex: 0 0 auto; min-width: 140px; }
+.adm-docs-search .adm-search { flex: 1 1 180px; min-width: 0; }
+}
+
+@media (max-width: 560px) {
+/* Số liệu admin (số tiền dài) không tràn khỏi ô */
+.adm-kpi-body strong { font-size: 17px; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px) {
+/* Tên tệp trong khung xem thử: xuống dòng thay vì cắt */
+.pv-file-name strong { white-space: normal; overflow-wrap: anywhere; }
+}

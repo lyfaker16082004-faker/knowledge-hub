@@ -5,7 +5,6 @@ import type { Account } from '../auth/types';
 import type { PostPage } from '../post/types';
 import { PostCard } from '../post/components/PostUI';
 import { Pagination, RemoteState } from '../documents/components/LibraryUI';
-import '../../styles/member-profile.css';
 
 /*
  * Tổng hợp hoạt động cộng đồng của một thành viên:

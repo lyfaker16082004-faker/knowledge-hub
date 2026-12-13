@@ -19,8 +19,14 @@ public final class LibraryResponses {
     public record CatalogueStats(long documents, long freeDocuments, long categories, long downloads) {
     }
 
-    /** Thống kê cá nhân. */
-    public record PersonalStats(long downloadedDocuments, long downloads, long savedDocuments) {
+    /**
+     * Thống kê cá nhân.
+     *
+     * @param viewedDocuments số tài liệu khác nhau mình đã xem
+     * @param viewsReceived   tổng lượt xem các tài liệu mình đã đăng
+     */
+    public record PersonalStats(long downloadedDocuments, long downloads, long savedDocuments,
+            long viewedDocuments, long viewsReceived) {
     }
 
     /** Một dòng trong lịch sử tải. */

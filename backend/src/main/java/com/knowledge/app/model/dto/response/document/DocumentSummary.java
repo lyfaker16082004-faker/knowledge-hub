@@ -1,6 +1,5 @@
 package com.knowledge.app.model.dto.response.document;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,25 +16,24 @@ public record DocumentSummary(
         Long categoryId,
         String category,
 
-        // Giá và loại truy cập
-        String accessType,      // FREE hoặc PAID
-        BigDecimal price,
-        String currency,
+        // Loại tải
+        String accessType, // FREE hoặc PRO
 
-        String level,           // BEGINNER, INTERMEDIATE, ADVANCED
+        String level, // BEGINNER, INTERMEDIATE, ADVANCED
         String language,
         String coverStyle,
         boolean featured,
         LocalDateTime publishedAt,
-        long downloads,         // Số lượt tải
+        long downloads, // Số lượt tải
+        long views, // Số lượt xem
 
-        // Trường / khoa
+        // Trường / ngành
         Long institutionId,
         String institutionName,
-        Long facultyId,
-        String facultyName,
+        Long majorId,
+        String majorName,
 
-        String fileFormat,      // VD: PDF, DOCX
+        String fileFormat, // VD: PDF, DOCX
 
         // Môn học và nhãn
         Long subjectId,

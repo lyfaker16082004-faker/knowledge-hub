@@ -1,0 +1,74 @@
+
+code;name;short_name;province
+BKA;Đại học Bách khoa Hà Nội;HUST, ĐHBK Hà Nội, Bách khoa Hà Nội;Hà Nội
+FPT;Đại học FPT;FPTU, ĐH FPT;Nhiều cơ sở
+KHA;Đại học Kinh tế Quốc dân;NEU, KTQD;Hà Nội
+NTH;Đại học Ngoại thương (Hà Nội);FTU, Ngoại thương;Hà Nội
+NTS;Đại học Ngoại thương (cơ sở TP.HCM);FTU2, Ngoại thương cơ sở 2;TP. Hồ Chí Minh
+BVH;Học viện Công nghệ Bưu chính Viễn thông (Hà Nội);PTIT, Bưu chính;Hà Nội
+BVS;Học viện Công nghệ Bưu chính Viễn thông (cơ sở TP.HCM);PTIT HCM, Bưu chính;TP. Hồ Chí Minh
+QHI;Đại học Công nghệ - ĐHQG Hà Nội;UET, ĐHCN ĐHQGHN;Hà Nội
+QHT;Đại học Khoa học Tự nhiên - ĐHQG Hà Nội;HUS, KHTN Hà Nội;Hà Nội
+QHX;Đại học Khoa học Xã hội và Nhân văn - ĐHQG Hà Nội;USSH, Nhân văn Hà Nội;Hà Nội
+QHF;Đại học Ngoại ngữ - ĐHQG Hà Nội;ULIS;Hà Nội
+QHE;Đại học Kinh tế - ĐHQG Hà Nội;UEB;Hà Nội
+QHL;Đại học Luật - ĐHQG Hà Nội;VNU Law;Hà Nội
+NHF;Đại học Hà Nội;HANU;Hà Nội
+XDA;Đại học Xây dựng Hà Nội;HUCE, Xây dựng;Hà Nội
+TLA;Đại học Thủy lợi;TLU, Thủy lợi;Hà Nội
+GHA;Đại học Giao thông Vận tải;UTC, GTVT;Hà Nội
+DCN;Đại học Công nghiệp Hà Nội;HaUI, Công nghiệp Hà Nội;Hà Nội
+SPH;Đại học Sư phạm Hà Nội;HNUE, Sư phạm Hà Nội;Hà Nội
+YHB;Đại học Y Hà Nội;HMU, Y Hà Nội;Hà Nội
+KTA;Đại học Kiến trúc Hà Nội;HAU, Kiến trúc Hà Nội;Hà Nội
+HVN;Học viện Nông nghiệp Việt Nam;VNUA, Nông nghiệp;Hà Nội
+MHN;Đại học Mở Hà Nội;HOU, Mở Hà Nội;Hà Nội
+HTC;Học viện Tài chính;AOF, Tài chính;Hà Nội
+NHH;Học viện Ngân hàng;BAV, Ngân hàng;Hà Nội
+TMA;Đại học Thương mại;TMU, Thương mại;Hà Nội
+LPH;Đại học Luật Hà Nội;HLU, Luật Hà Nội;Hà Nội
+KMA;Học viện Kỹ thuật Mật mã;ACT, Mật mã;Hà Nội
+PKA;Đại học Phenikaa;Phenikaa;Hà Nội
+DDN;Đại học Đại Nam;DNU, Đại Nam;Hà Nội
+DQK;Đại học Kinh doanh và Công nghệ Hà Nội;HUBT, Kinh doanh Công nghệ;Hà Nội
+HHA;Đại học Hàng hải Việt Nam;VMU, Hàng hải;Hải Phòng
+THP;Đại học Hải Phòng;DHHP;Hải Phòng
+DTC;Đại học Công nghệ Thông tin và Truyền thông - ĐH Thái Nguyên;ICTU, CNTT Thái Nguyên;Thái Nguyên
+DTK;Đại học Kỹ thuật Công nghiệp - ĐH Thái Nguyên;TNUT;Thái Nguyên
+TDV;Đại học Vinh;VinhUni, Vinh;Nghệ An
+DHT;Đại học Khoa học - ĐH Huế;HUSC, Khoa học Huế;Thừa Thiên Huế
+DHK;Đại học Kinh tế - ĐH Huế;HCE, Kinh tế Huế;Thừa Thiên Huế
+DHS;Đại học Sư phạm - ĐH Huế;HUE, Sư phạm Huế;Thừa Thiên Huế
+DHY;Đại học Y Dược - ĐH Huế;HUEMED, Y Dược Huế;Thừa Thiên Huế
+DDK;Đại học Bách khoa - ĐH Đà Nẵng;DUT, Bách khoa Đà Nẵng;Đà Nẵng
+DDQ;Đại học Kinh tế - ĐH Đà Nẵng;DUE, Kinh tế Đà Nẵng;Đà Nẵng
+DDS;Đại học Sư phạm - ĐH Đà Nẵng;UED, Sư phạm Đà Nẵng;Đà Nẵng
+DDF;Đại học Ngoại ngữ - ĐH Đà Nẵng;UFL, Ngoại ngữ Đà Nẵng;Đà Nẵng
+DDT;Đại học Duy Tân;DTU, Duy Tân;Đà Nẵng
+DQN;Đại học Quy Nhơn;QNU, Quy Nhơn;Bình Định
+TTN;Đại học Tây Nguyên;TNU, Tây Nguyên;Đắk Lắk
+QSB;Đại học Bách khoa - ĐHQG TP.HCM;HCMUT, BK HCM, Bách khoa TP.HCM;TP. Hồ Chí Minh
+QST;Đại học Khoa học Tự nhiên - ĐHQG TP.HCM;HCMUS, KHTN TP.HCM;TP. Hồ Chí Minh
+QSC;Đại học Công nghệ Thông tin - ĐHQG TP.HCM;UIT, CNTT TP.HCM;TP. Hồ Chí Minh
+QSX;Đại học Khoa học Xã hội và Nhân văn - ĐHQG TP.HCM;USSH HCM, Nhân văn TP.HCM;TP. Hồ Chí Minh
+QSK;Đại học Kinh tế - Luật - ĐHQG TP.HCM;UEL, Kinh tế Luật;TP. Hồ Chí Minh
+QSQ;Đại học Quốc tế - ĐHQG TP.HCM;IU, Quốc tế;TP. Hồ Chí Minh
+KSA;Đại học Kinh tế TP.HCM;UEH, Kinh tế TP.HCM;TP. Hồ Chí Minh
+SPK;Đại học Sư phạm Kỹ thuật TP.HCM;HCMUTE, SPKT;TP. Hồ Chí Minh
+SPS;Đại học Sư phạm TP.HCM;HCMUE, Sư phạm TP.HCM;TP. Hồ Chí Minh
+NLS;Đại học Nông Lâm TP.HCM;NLU, Nông Lâm;TP. Hồ Chí Minh
+HUI;Đại học Công nghiệp TP.HCM;IUH, Công nghiệp TP.HCM;TP. Hồ Chí Minh
+DTT;Đại học Tôn Đức Thắng;TDTU, Tôn Đức Thắng;TP. Hồ Chí Minh
+MBS;Đại học Mở TP.HCM;OU, Mở TP.HCM;TP. Hồ Chí Minh
+LPS;Đại học Luật TP.HCM;ULAW, Luật TP.HCM;TP. Hồ Chí Minh
+NHS;Đại học Ngân hàng TP.HCM;HUB, Ngân hàng TP.HCM;TP. Hồ Chí Minh
+DMS;Đại học Tài chính - Marketing;UFM, Tài chính Marketing;TP. Hồ Chí Minh
+KTS;Đại học Kiến trúc TP.HCM;UAH, Kiến trúc TP.HCM;TP. Hồ Chí Minh
+YDS;Đại học Y Dược TP.HCM;UMP, Y Dược TP.HCM;TP. Hồ Chí Minh
+GTS;Đại học Giao thông Vận tải TP.HCM;UTH, GTVT TP.HCM;TP. Hồ Chí Minh
+SGD;Đại học Sài Gòn;SGU, Sài Gòn;TP. Hồ Chí Minh
+DNT;Đại học Ngoại ngữ - Tin học TP.HCM;HUFLIT;TP. Hồ Chí Minh
+DVL;Đại học Văn Lang;VLU, Văn Lang;TP. Hồ Chí Minh
+DKC;Đại học Công nghệ TP.HCM;HUTECH;TP. Hồ Chí Minh
+DTH;Đại học Hoa Sen;HSU, Hoa Sen;TP. Hồ Chí Minh
+TCT;Đại học Cần Thơ;CTU, Cần Thơ;Cần Thơ

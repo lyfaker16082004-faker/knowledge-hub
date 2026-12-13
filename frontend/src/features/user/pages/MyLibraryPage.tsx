@@ -19,12 +19,12 @@ import Icon from '../../../shared/components/ui/Icon';
  *   Bài viết cộng đồng (thống kê + bài đã đăng), Theo dõi
  */
 
-export type Tab = 'bookmarks' | 'uploads' | 'downloads' | 'posts' | 'following';
+export type Tab = 'bookmarks' | 'viewed' | 'uploads' | 'downloads' | 'posts' | 'following';
 
 /** Đọc tab từ URL, ví dụ #mine?tab=uploads */
 export function tabFromSearch(search: string): Tab {
   const value = new URLSearchParams(search).get('tab');
-  if (value === 'uploads' || value === 'downloads' || value === 'posts' || value === 'following') {
+  if (value === 'viewed' || value === 'uploads' || value === 'downloads' || value === 'posts' || value === 'following') {
     return value;
   }
   return 'bookmarks';
@@ -67,7 +67,7 @@ function DownloadHistory({ items }: { items: DownloadInfo[] }) {
 
           {/* Tài liệu đã bị gỡ thì không mở lại được */}
           {item.available ? (
-            <a href={`#document/${item.documentId}`} className="button secondary compact">
+            <a href={`#document/${item.documentId}?from=history`} className="button secondary compact">
               Xem / tải lại
               <Icon name="arrow" size={15} />
             </a>
@@ -100,6 +100,7 @@ function EmptySaved() {
 // Các tab: [mã tab, icon, tên hiển thị]
 const TABS: [Tab, string, string][] = [
   ['bookmarks', 'bookmark', 'Đã lưu'],
+  ['viewed', 'eye', 'Đã xem gần đây'],
   ['uploads', 'upload', 'Đã đăng'],
   ['downloads', 'download', 'Lịch sử tải'],
   ['posts', 'message', 'Bài viết cộng đồng'],
@@ -118,6 +119,7 @@ export default function MyLibraryPage({ user, initialTab = 'bookmarks' }: Props)
   // Số trang chỉ áp dụng cho tab đang mở, tab còn lại luôn ở trang 0
   const downloadPage = tab === 'downloads' ? page : 0;
   const savedPage = tab === 'bookmarks' ? page : 0;
+  const viewedPage = tab === 'viewed' ? page : 0;
 
   const [followMode, setFollowMode] = useState<FollowMode>('following');
 
@@ -133,7 +135,8 @@ export default function MyLibraryPage({ user, initialTab = 'bookmarks' }: Props)
   }
   const history = useRemote<PageData<DownloadInfo>>(`/users/me/downloads?page=${downloadPage}&size=10`);
   const saved = useRemote<PageData<DocumentItem>>(`/users/me/bookmarks?page=${savedPage}&size=9`);
-  const current = tab === 'downloads' ? history : saved;
+  const viewed = useRemote<PageData<DocumentItem>>(`/users/me/views?page=${viewedPage}&size=9`);
+  const current = tab === 'downloads' ? history : tab === 'viewed' ? viewed : saved;
 
   function selectTab(next: Tab) {
     setTab(next);
@@ -181,7 +184,7 @@ export default function MyLibraryPage({ user, initialTab = 'bookmarks' }: Props)
           </span>
           <div>
             <strong>{uploads.data?.totalElements ?? '—'}</strong>
-            <span>Tài liệu đã đăng</span>
+            <span>Tài liệu đã đăng{stats.data ? ` · ${stats.data.viewsReceived} lượt xem` : ''}</span>
           </div>
         </div>
         <div>
@@ -190,7 +193,7 @@ export default function MyLibraryPage({ user, initialTab = 'bookmarks' }: Props)
           </span>
           <div>
             <strong>{stats.data?.downloadedDocuments ?? '—'}</strong>
-            <span>Tài liệu đã tải</span>
+            <span>Tài liệu đã tải{stats.data ? ` · đã xem ${stats.data.viewedDocuments}` : ''}</span>
           </div>
         </div>
         <div>
@@ -249,7 +252,7 @@ export default function MyLibraryPage({ user, initialTab = 'bookmarks' }: Props)
           {/* Tab Theo dõi: danh sách đang theo dõi / người theo dõi */}
           {tab === 'following' && <FollowPanel mode={followMode} onModeChange={setFollowMode} onChanged={me.refresh} />}
 
-          {(tab === 'bookmarks' || tab === 'downloads') && (
+          {(tab === 'bookmarks' || tab === 'downloads' || tab === 'viewed') && (
             <RemoteState loading={current.loading} error={current.error} onRetry={current.refresh} />
           )}
 
@@ -262,12 +265,33 @@ export default function MyLibraryPage({ user, initialTab = 'bookmarks' }: Props)
 
           {tab === 'bookmarks' && saved.data && saved.data.content.length > 0 && (
             <div className="personal-saved">
-              <DocumentGrid documents={saved.data.content} />
+              <DocumentGrid documents={saved.data.content} from="bookmarks" />
               <Pagination data={saved.data} page={page} onPage={setPage} />
             </div>
           )}
 
           {tab === 'bookmarks' && saved.data && saved.data.content.length === 0 && <EmptySaved />}
+
+          {/* Tab Đã xem gần đây: mỗi tài liệu một lần, mới xem nhất lên đầu */}
+          {tab === 'viewed' && viewed.data && viewed.data.content.length > 0 && (
+            <div className="personal-saved">
+              <DocumentGrid documents={viewed.data.content} from="history" />
+              <Pagination data={viewed.data} page={page} onPage={setPage} />
+            </div>
+          )}
+          {tab === 'viewed' && viewed.data && viewed.data.content.length === 0 && (
+            <div className="library-empty">
+              <span className="tile-icon purple">
+                <Icon name="eye" size={30} />
+              </span>
+              <h2>Chưa xem tài liệu nào</h2>
+              <p>Tài liệu bạn mở sẽ hiện ở đây để xem lại nhanh.</p>
+              <a className="button primary" href="#documents">
+                Khám phá thư viện
+                <Icon name="arrow" size={16} />
+              </a>
+            </div>
+          )}
         </div>
       </section>
     </>

@@ -24,7 +24,7 @@ type Member = {
   bio: string | null;
   avatarUrl: string | null;
   institutionName: string | null;
-  facultyName: string | null;
+  majorName: string | null;
   followerCount: number;
   followingCount: number;
   following: boolean; // Người xem đang theo dõi thành viên này không
@@ -98,7 +98,7 @@ function MemberProfile({
   posts: number | undefined;
   onChange: () => void;
 }) {
-  const organization = [member.institutionName, member.facultyName].filter(Boolean).join(' · ');
+  const organization = [member.institutionName, member.majorName].filter(Boolean).join(' · ');
   const isMe = user?.id === member.id;
   // Danh sách theo dõi đang mở (null = đóng)
   const [followList, setFollowList] = useState<FollowMode | null>(null);

@@ -9,14 +9,14 @@ import com.knowledge.app.model.dto.response.post.Author;
  */
 public record CommentItem(
         Long id,
-        Long parentId,          // null = bình luận gốc
+        Long parentId, // null = bình luận gốc
         Author author,
         String content,
         boolean deleted,
         LocalDateTime createdAt,
         LocalDateTime editedAt,
-        long score,             // Tổng điểm bình chọn
-        int myVote,             // Bình chọn của người xem: 1, 0 hoặc -1
+        long score, // Tổng điểm bình chọn
+        int myVote, // Bình chọn của người xem: 1, 0 hoặc -1
         boolean mine,
         boolean canDelete) {
 }

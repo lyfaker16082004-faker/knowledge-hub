@@ -8,9 +8,9 @@ import java.util.List;
  */
 public record PostSummary(
         Long id,
-        String type,            // QUESTION hoặc ARTICLE
+        String type, // QUESTION hoặc ARTICLE
         String title,
-        String excerpt,         // Đoạn trích ngắn
+        String excerpt, // Đoạn trích ngắn
         LocalDateTime publishedAt,
         Author author,
         Long categoryId,
@@ -19,7 +19,7 @@ public record PostSummary(
         long likes,
         long comments,
         long views,
-        boolean liked,          // Người xem đã thích chưa
-        boolean saved,          // Người xem đã lưu chưa
-        boolean mine) {         // Có phải bài của người xem không
+        boolean liked, // Người xem đã thích chưa
+        boolean saved, // Người xem đã lưu chưa
+        boolean mine) { // Có phải bài của người xem không
 }

@@ -58,8 +58,8 @@ public class AuthServiceImpl implements AuthService {
      */
     @Override
     public UserResponse register(RegisterRequest request) {
-        // Bước 1: Kiểm tra trường/khoa có hợp lệ không
-        profileService.validateOrganization(request.institutionId(), request.facultyId());
+        // Bước 1: Kiểm tra trường/ngành có hợp lệ không
+        profileService.validateOrganization(request.institutionId(), request.majorId());
 
         // Bước 2: Nếu không nhập username thì tự sinh. VD: "user_3f9a1b2c4d5e"
         String username = request.username();
@@ -69,13 +69,13 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // Bước 3: Tạo tài khoản
-        AdminCreateUserRequest createRequest =
-                new AdminCreateUserRequest(username, request.email(), request.password(), Set.of(RoleName.USER.name()));
+        AdminCreateUserRequest createRequest = new AdminCreateUserRequest(username, request.email(), request.password(),
+                Set.of(RoleName.USER.name()));
         UserResponse created = userService.createAccount(createRequest);
 
         // Bước 4: Tạo hồ sơ (tên hiển thị mặc định = username)
-        UpdateProfileRequest profileRequest =
-                new UpdateProfileRequest(username, null, request.institutionId(), request.facultyId());
+        UpdateProfileRequest profileRequest = new UpdateProfileRequest(username, null, request.institutionId(),
+                request.majorId());
         profileService.update(created.id(), profileRequest);
 
         return userService.get(created.id());
@@ -92,11 +92,15 @@ public class AuthServiceImpl implements AuthService {
         if (!isValidLoginInput(identity, password)) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không hợp lệ");
         }
+        // Chỉ đăng nhập bằng email (tên đăng nhập không chứa "@" nên sẽ bị chặn ở đây)
+        if (!identity.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Hãy đăng nhập bằng địa chỉ email");
+        }
 
         try {
             // Bước 2: Nhờ Spring Security kiểm tra username/mật khẩu
-            UsernamePasswordAuthenticationToken token =
-                    UsernamePasswordAuthenticationToken.unauthenticated(identity.trim(), password);
+            UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken
+                    .unauthenticated(identity.trim(), password);
             Authentication authenticated = authenticationManager.authenticate(token);
             AccountPrincipal principal = (AccountPrincipal) authenticated.getPrincipal();
 
@@ -110,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
 
         } catch (AuthenticationException e) {
             throw new ApiException(HttpStatus.UNAUTHORIZED,
-                    "Email/tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản bị khóa / không hoạt động");
+                    "Email hoặc mật khẩu không đúng, hoặc tài khoản bị khóa / không hoạt động");
         }
     }
 

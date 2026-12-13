@@ -140,15 +140,20 @@ function PostBody({
   return (
     <article className="cf-panel cf-post">
       <header className="cf-card-head">
-        <a href={`#person/${post.author.id}`} className="cf-author">
-          <UserAvatar
-            name={name}
-            url={post.author.avatarUrl}
-            id={post.author.id}
-            size="lg"
-          />
+        {/* Không bọc cả khối trong một thẻ <a> vì bên trong còn link chủ đề (thẻ <a> không được lồng nhau) */}
+        <div className="cf-author">
+          <a href={`#person/${post.author.id}`} aria-label={`Hồ sơ của ${name}`}>
+            <UserAvatar
+              name={name}
+              url={post.author.avatarUrl}
+              id={post.author.id}
+              size="lg"
+            />
+          </a>
           <span>
-            <strong>{name}</strong>
+            <a href={`#person/${post.author.id}`} className="cf-author-name">
+              <strong>{name}</strong>
+            </a>
             <small>
               {timeAgo(post.publishedAt)}
               {post.category && (
@@ -163,7 +168,7 @@ function PostBody({
               · {post.views} lượt xem
             </small>
           </span>
-        </a>
+        </div>
         <TypeBadge type={post.type} />
         {(post.mine || data.canModerate) && (
           <OwnerMenu

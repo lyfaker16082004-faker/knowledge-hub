@@ -8,16 +8,17 @@ Response bọc ApiResponse; không lộ passwordHash/authVersion.
 
 | Method | Endpoint | Nội dung / quyền |
 |---|---|---|
-| POST | /api/auth/register | Public; JSON email, password, username?, institutionId?, facultyId? |
-| POST | /api/auth/login | Public; JSON username (email hoặc username), password; trả accessToken, tokenType=Bearer, expiresIn=86400, user |
+| POST | /api/auth/register | Public; JSON email, password, username?, institutionId?, majorId? |
+| POST | /api/auth/login | Public; JSON username (chỉ nhận địa chỉ email; tên đăng nhập trả 401 "Hãy đăng nhập bằng địa chỉ email"), password; trả accessToken, tokenType=Bearer, expiresIn=86400, user |
 | POST | /api/auth/logout | Bearer; tăng auth_version, thu hồi tất cả token hiện tại của tài khoản |
 | GET | /api/users/me | Bearer; trả hồ sơ đầy đủ, organization và roles |
-| PUT | /api/users/me/profile | Bearer; displayName (≤100), bio (≤2000), institutionId, facultyId; gửi cả lựa chọn tổ chức hiện tại, null để xóa lựa chọn |
+| PUT | /api/users/me/profile | Bearer; displayName (≤100), bio (≤2000), institutionId, majorId; gửi cả lựa chọn tổ chức hiện tại, null để xóa lựa chọn |
 | POST | /api/users/me/avatar | Bearer; multipart file PNG/JPEG, nhỏ hơn 2 MiB |
 | GET | /api/avatars/{key} | Public; PNG đã xử lý, UUID, cache 7 ngày |
 | POST | /api/users/me/password | Bearer; currentPassword, newPassword; thu hồi token cũ |
 | GET | /api/admin/users?q=&page=0&size=10 | ADMIN; tìm kiếm, phân trang |
 | GET | /api/admin/users/{id} | ADMIN; chi tiết hồ sơ đầy đủ |
+| GET | /api/admin/users/{id}/activity | ADMIN; số tài liệu (đã công bố / chờ duyệt), lượt được tải, lượt tự tải, bài viết, bình luận, lượt thích, theo dõi, đã lưu, tổng tiền Pro |
 | DELETE | /api/admin/users/{id} | ADMIN; xóa mềm (status=DELETED), giữ dữ liệu, thu hồi token; lặp lại an toàn |
 | POST | /api/admin/users | ADMIN; username, email, password, roles[] |
 | PUT | /api/admin/users/{id} | ADMIN; email, status, roles[] |

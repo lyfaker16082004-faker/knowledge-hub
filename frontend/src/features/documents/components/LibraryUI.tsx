@@ -1,6 +1,6 @@
 import Icon from '../../../shared/components/ui/Icon';
 import type { DocumentItem, PageData } from '../types';
-import { levelNames, priceLabel, formatName } from '../types';
+import { levelNames, accessLabel, formatName } from '../types';
 
 /*
  * Các thành phần giao diện dùng chung cho Thư viện tài liệu:
@@ -100,21 +100,24 @@ export function DocumentCover({ doc, large = false }: { doc: DocumentItem; large
 // PHẦN 2: THẺ TÀI LIỆU VÀ LƯỚI TÀI LIỆU
 // =========================================================
 
-/** Thẻ hiển thị một tài liệu trong danh sách. Bấm vào để mở trang chi tiết. */
-export function DocumentCard({ doc }: { doc: DocumentItem }) {
+/**
+ * Thẻ hiển thị một tài liệu trong danh sách. Bấm vào để mở trang chi tiết.
+ * from: nơi đặt thẻ (library, search, related...), gửi kèm để thống kê lượt xem đến từ đâu.
+ */
+export function DocumentCard({ doc, from }: { doc: DocumentItem; from?: string }) {
   const isFree = doc.accessType === 'FREE';
   const level = levelNames[doc.level] || doc.level;
 
   return (
     <article className="document-card">
-      <a className="document-card-link" href={`#document/${doc.id}`} aria-label={`Xem tài liệu: ${doc.title}`}>
+      <a className="document-card-link" href={documentLink(doc.id, from)} aria-label={`Xem tài liệu: ${doc.title}`}>
         <DocumentCover doc={doc} />
 
         <div className="document-card-body">
           <div className="card-topline">
             <span className="category-label">{doc.category}</span>
             <span className={isFree ? 'access-badge free' : 'access-badge paid'}>
-              {isFree ? 'Miễn phí' : 'Có phí'}
+              {accessLabel(doc)}
             </span>
           </div>
 
@@ -124,7 +127,7 @@ export function DocumentCard({ doc }: { doc: DocumentItem }) {
           {doc.institutionName && (
             <div className="document-organization">
               {doc.institutionName}
-              {doc.facultyName && <span> · {doc.facultyName}</span>}
+              {doc.majorName && <span> · {doc.majorName}</span>}
             </div>
           )}
 
@@ -132,14 +135,14 @@ export function DocumentCard({ doc }: { doc: DocumentItem }) {
             <span>
               {formatName(doc.fileFormat || 'MD')} · {level}
             </span>
-            <span>
-              <Icon name="download" size={13} />
-              {doc.downloads}
+            <span className="card-counters">
+              <span title="Lượt xem"><Icon name="eye" size={13} />{doc.views}</span>
+              <span title="Lượt tải"><Icon name="download" size={13} />{doc.downloads}</span>
             </span>
           </div>
 
           <div className="card-bottom">
-            <strong className={isFree ? 'free-price' : ''}>{priceLabel(doc)}</strong>
+            <strong className={isFree ? 'free-price' : ''}>{isFree ? 'Miễn phí' : 'Dành cho Pro'}</strong>
             <span>
               Xem tài liệu <Icon name="arrow" size={14} />
             </span>
@@ -150,12 +153,17 @@ export function DocumentCard({ doc }: { doc: DocumentItem }) {
   );
 }
 
+/** Đường dẫn tới trang chi tiết, kèm ?from= để biết người xem vào từ đâu. */
+export function documentLink(id: number, from?: string) {
+  return from ? `#document/${id}?from=${from}` : `#document/${id}`;
+}
+
 /** Lưới nhiều thẻ tài liệu. */
-export function DocumentGrid({ documents }: { documents: DocumentItem[] }) {
+export function DocumentGrid({ documents, from }: { documents: DocumentItem[]; from?: string }) {
   return (
     <div className="document-grid">
       {documents.map((doc) => (
-        <DocumentCard key={doc.id} doc={doc} />
+        <DocumentCard key={doc.id} doc={doc} from={from} />
       ))}
     </div>
   );

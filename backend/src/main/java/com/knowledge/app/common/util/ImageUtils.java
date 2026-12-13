@@ -25,7 +25,7 @@ import com.knowledge.app.common.exception.ApiException;
  */
 public final class ImageUtils {
 
-    private static final int MAX_DIMENSION = 4096;     // Tối đa 4096 px mỗi chiều
+    private static final int MAX_DIMENSION = 4096; // Tối đa 4096 px mỗi chiều
     private static final long MAX_PIXELS = 16_000_000; // Tối đa 16 triệu điểm ảnh
 
     private ImageUtils() {

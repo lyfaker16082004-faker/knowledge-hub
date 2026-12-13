@@ -9,8 +9,6 @@ import MarkdownContent from '../../../shared/components/markdown/MarkdownContent
 import CategoryPicker from './CategoryPicker';
 import type { CategoryChoice } from './CategoryPicker';
 import MarkdownEditor from './MarkdownEditor';
-import '../../../styles/community-feed.css';
-import '../../../styles/post-editor.css';
 
 /*
  * Các thành phần dùng chung cho Bảng tin cộng đồng & Hỏi đáp:

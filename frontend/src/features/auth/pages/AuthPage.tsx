@@ -6,6 +6,7 @@ import type { Account } from "../types";
 import { errorMessage } from "../../../shared/api/http-client";
 import PasswordInput from "../../../shared/components/ui/PasswordInput";
 import Icon from "../../../shared/components/ui/Icon";
+import { dayPart, greeting } from "../../documents/components/greeting";
 
 /*
  * Trang Đăng nhập / Đăng ký (#login, #register).
@@ -22,7 +23,7 @@ export default function AuthPage({
   initialMode?: "login" | "register";
 }) {
   const [institution, setInstitution] = useState("");
-  const [faculty, setFaculty] = useState("");
+  const [major, setMajor] = useState("");
   const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -43,17 +44,19 @@ export default function AuthPage({
     setBusy(true);
     setError("");
     try {
-      const created =
-        mode === "register"
-          ? await register(
-              username,
-              String(data.get("email")).trim(),
-              password,
-              institution ? Number(institution) : null,
-              faculty ? Number(faculty) : null,
-            )
-          : null;
-      onLogin(await login(created?.username || username, password));
+      // Đăng nhập chỉ bằng email: đăng ký xong thì đăng nhập bằng email vừa nhập
+      let email = username;
+      if (mode === "register") {
+        email = String(data.get("email")).trim();
+        await register(
+          username,
+          email,
+          password,
+          institution ? Number(institution) : null,
+          major ? Number(major) : null,
+        );
+      }
+      onLogin(await login(email, password));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -141,7 +144,7 @@ export default function AuthPage({
               : "BẮT ĐẦU HÀNH TRÌNH"}
           </span>
           <h2>
-            {mode === "login" ? "Chào bạn trở lại 👋" : "Tạo tài khoản mới"}
+            {mode === "login" ? `${greeting(dayPart())}, mừng bạn trở lại 👋` : "Tạo tài khoản mới"}
           </h2>
           <p className="muted">
             {mode === "login"
@@ -161,10 +164,9 @@ export default function AuthPage({
           <form onSubmit={submit} key={mode}>
             <fieldset disabled={busy}>
               <div className="field">
+                {/* Đăng nhập chỉ bằng email; tên đăng nhập chỉ nhập (tùy chọn) khi tạo tài khoản */}
                 <label htmlFor="auth-username">
-                  {mode === "login"
-                    ? "Email hoặc tên đăng nhập"
-                    : "Tên đăng nhập"}
+                  {mode === "login" ? "Địa chỉ email" : "Tên đăng nhập"}
                 </label>
                 <input
                   id="auth-username"
@@ -172,14 +174,15 @@ export default function AuthPage({
                     mode === "register" ? "username-hint" : undefined
                   }
                   name="username"
+                  type={mode === "login" ? "email" : "text"}
                   required={mode === "login"}
                   minLength={mode === "register" ? 3 : undefined}
                   maxLength={mode === "login" ? 254 : 50}
                   pattern={
                     mode === "register" ? "[a-zA-Z0-9_.-]{3,50}" : undefined
                   }
-                  autoComplete="username"
-                  placeholder="vd: nguyenvan.a"
+                  autoComplete={mode === "login" ? "email" : "username"}
+                  placeholder={mode === "login" ? "ban@example.com" : "vd: nguyenvan.a"}
                 />
                 {mode === "register" && (
                   <small id="username-hint">
@@ -235,12 +238,17 @@ export default function AuthPage({
               {mode === "register" && (
                 <InstitutionPicker
                   institutionId={institution}
-                  facultyId={faculty}
+                  majorId={major}
                   onChange={(i, f) => {
                     setInstitution(i);
-                    setFaculty(f);
+                    setMajor(f);
                   }}
                 />
+              )}
+              {mode === "register" && (
+                <p className="form-hint">
+                  Không thấy trường hoặc ngành của bạn? Cứ đăng ký trước, sau đó vào Cài đặt để đề xuất thêm.
+                </p>
               )}
               <button className="button primary full" type="submit">
                 {busy

@@ -9,10 +9,10 @@ public record AdminCommentItem(
         Long postId,
         String postTitle,
         String postStatus,
-        Long parentId,          // null = trả lời trực tiếp bài viết
+        Long parentId, // null = trả lời trực tiếp bài viết
         Author author,
         String content,
-        String status,          // VISIBLE | HIDDEN (admin ẩn) | DELETED (tác giả xoá)
+        String status, // VISIBLE | HIDDEN (admin ẩn) | DELETED (tác giả xoá)
         LocalDateTime createdAt,
         LocalDateTime editedAt,
         long score,

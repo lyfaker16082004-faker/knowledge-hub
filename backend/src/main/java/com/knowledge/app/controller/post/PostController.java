@@ -48,8 +48,7 @@ public class PostController {
     /** Bảng tin bài viết. */
     @GetMapping("/api/posts")
     public ApiResponse<PageResponse<PostSummary>> feed(@AuthenticationPrincipal AccountPrincipal viewer,
-            @RequestParam(defaultValue = "newest")
-            @Pattern(regexp = "newest|popular|following|unanswered|saved|mine") String tab,
+            @RequestParam(defaultValue = "newest") @Pattern(regexp = "newest|popular|following|unanswered|saved|mine") String tab,
             @RequestParam(defaultValue = "") @Size(max = 150) String q,
             @RequestParam(required = false) @Positive Long category,
             @RequestParam(defaultValue = "") @Size(max = 40) String tag,

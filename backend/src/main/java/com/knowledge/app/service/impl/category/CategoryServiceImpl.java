@@ -27,7 +27,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public List<CategoryOption> activeCategories() {
         List<CategoryOption> result = new ArrayList<>();
-        for (Category category : categoryRepository.findByActiveTrueOrderByNameAsc()) {
+        for (Category category : categoryRepository.findByActiveTrueOrderBySortOrderAscNameAsc()) {
             result.add(new CategoryOption(category.getId(), category.getName()));
         }
         return result;

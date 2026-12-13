@@ -10,13 +10,15 @@ public record UserResponse(
         Long id,
         String username,
         String email,
-        String status,                  // ACTIVE, LOCKED, DELETED...
+        String status, // ACTIVE, LOCKED, DELETED...
         boolean emailVerified,
-        List<String> roles,             // VD: ["ADMIN", "USER"]
+        List<String> roles, // VD: ["ADMIN", "USER"]
         LocalDateTime createdAt,
         LocalDateTime lastLoginAt,
-        OrganizationInfo organization,  // Trường / khoa
+        OrganizationInfo organization, // Trường / khoa
         String displayName,
         String bio,
-        String avatarUrl) {
+        String avatarUrl,
+        boolean pro, // Đang là tài khoản Pro?
+        LocalDateTime proUntil) { // Hạn Pro (null nếu chưa từng nâng cấp)
 }

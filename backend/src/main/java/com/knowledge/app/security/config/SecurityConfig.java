@@ -67,11 +67,15 @@ public class SecurityConfig {
                 // 1. Ai cũng truy cập được
                 .requestMatchers("/api/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/documents/*/views").permitAll() // khách cũng được ghi lượt xem
                 .requestMatchers(HttpMethod.GET,
                         "/api/institutions",
-                        "/api/institutions/*/faculties",
+                        "/api/institutions/*",
+                        "/api/majors",
+                        "/api/majors/*",
                         "/api/categories",
                         "/api/subjects",
+                        "/api/subjects/*",
                         "/api/documents",
                         "/api/documents/*",
                         "/api/documents/*/related",
@@ -83,7 +87,11 @@ public class SecurityConfig {
                         "/api/posts/sidebar",
                         "/api/posts/authors/*/stats",
                         "/api/posts/*",
-                        "/api/posts/*/comments").permitAll()
+                        "/api/posts/*/comments",
+                        "/api/pro/plans",
+                        "/api/payments/vnpay/return",
+                        "/api/payments/vnpay/ipn")
+                .permitAll()
 
                 // 2. Chỉ ADMIN
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -95,10 +103,13 @@ public class SecurityConfig {
                         "/api/users/me/**",
                         "/api/documents/*/files/*/preview",
                         "/api/documents/*/files/*/preview-text",
-                        "/api/community/**").authenticated()
+                        "/api/community/**")
+                .authenticated()
                 .requestMatchers(HttpMethod.POST,
                         "/api/documents",
-                        "/api/documents/*/files/*/download").authenticated()
+                        "/api/documents/*/files/*/download",
+                        "/api/proposals/*")
+                .authenticated()
                 .requestMatchers(
                         "/api/posts",
                         "/api/posts/*",
@@ -106,7 +117,8 @@ public class SecurityConfig {
                         "/api/posts/*/bookmark",
                         "/api/posts/*/comments",
                         "/api/comments/*",
-                        "/api/comments/*/vote").authenticated()
+                        "/api/comments/*/vote")
+                .authenticated()
 
                 // 4. Còn lại: chặn hết
                 .anyRequest().denyAll());

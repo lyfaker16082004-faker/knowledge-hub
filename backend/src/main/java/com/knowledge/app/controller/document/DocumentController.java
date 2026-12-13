@@ -9,11 +9,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -24,6 +24,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.knowledge.app.common.exception.ApiException;
 import com.knowledge.app.common.response.ApiResponse;
 import com.knowledge.app.common.response.PageResponse;
+import com.knowledge.app.model.dto.request.document.RecordViewRequest;
 import com.knowledge.app.model.dto.request.document.UploadDocumentRequest;
 import com.knowledge.app.model.dto.response.document.DocumentDetail;
 import com.knowledge.app.model.dto.response.document.DocumentSummary;
@@ -31,11 +32,16 @@ import com.knowledge.app.model.dto.response.document.LibraryResponses.CatalogueS
 import com.knowledge.app.model.dto.response.document.LibraryResponses.CategoryInfo;
 import com.knowledge.app.model.dto.response.document.LibraryResponses.DownloadInfo;
 import com.knowledge.app.model.dto.response.document.LibraryResponses.PersonalStats;
+import com.knowledge.app.model.dto.response.document.Interests;
+import com.knowledge.app.model.dto.response.document.Recommendations;
+import com.knowledge.app.model.dto.request.user.InterestsRequest;
 import com.knowledge.app.security.user.AccountPrincipal;
 import com.knowledge.app.service.document.ArchivePreview;
 import com.knowledge.app.service.document.DocumentService;
 import com.knowledge.app.service.document.DocumentService.DownloadPayload;
+import com.knowledge.app.service.document.DocumentViewService;
 import com.knowledge.app.service.document.OfficeTextPreview;
+import com.knowledge.app.service.document.RecommendationService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -53,18 +59,20 @@ public class DocumentController {
 
     private final DocumentService documentService;
     private final OfficeTextPreview officeTextPreview;
+    private final DocumentViewService documentViewService;
+    private final RecommendationService recommendationService;
 
-    public DocumentController(DocumentService documentService, OfficeTextPreview officeTextPreview) {
+    public DocumentController(DocumentService documentService, OfficeTextPreview officeTextPreview,
+            DocumentViewService documentViewService, RecommendationService recommendationService) {
         this.documentService = documentService;
         this.officeTextPreview = officeTextPreview;
+        this.documentViewService = documentViewService;
+        this.recommendationService = recommendationService;
     }
 
     // ===================== DTO nhận từ client =====================
 
     public record BookmarkRequest(@NotNull Boolean saved) {
-    }
-
-    public record GrantRequest(@NotNull @Positive Long userId) {
     }
 
     // =========================================================
@@ -76,18 +84,18 @@ public class DocumentController {
     public ApiResponse<PageResponse<DocumentSummary>> list(
             @RequestParam(defaultValue = "") @Size(max = 150) String q,
             @RequestParam(required = false) Long category,
-            @RequestParam(defaultValue = "") @Pattern(regexp = "|FREE|PAID") String access,
+            @RequestParam(defaultValue = "") @Pattern(regexp = "|FREE|PRO") String access,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "9") @Min(1) @Max(30) int size,
             @RequestParam(defaultValue = "newest") @Pattern(regexp = "newest|title|featured|popular") String sort,
             @RequestParam(required = false) Long institutionId,
-            @RequestParam(required = false) Long facultyId,
+            @RequestParam(required = false) Long majorId,
             @RequestParam(defaultValue = "false") boolean global,
             @RequestParam(required = false) @Positive Long subjectId,
             @RequestParam(defaultValue = "") @Size(max = 80) String tag,
             @AuthenticationPrincipal AccountPrincipal principal) {
         PageResponse<DocumentSummary> result = documentService.catalogue(q, category, access, page, size, sort,
-                institutionId, facultyId, global, AccountPrincipal.idOf(principal), subjectId, tag);
+                institutionId, majorId, global, AccountPrincipal.idOf(principal), subjectId, tag);
         return ApiResponse.ok(result);
     }
 
@@ -110,12 +118,24 @@ public class DocumentController {
         return ApiResponse.ok(documentService.detail(id, AccountPrincipal.idOf(principal)));
     }
 
-    /** GET /api/documents/{id}/related - Tài liệu liên quan (mặc định 4 tài liệu). */
+    /** GET /api/documents/{id}/related?limit=6 - Tài liệu liên quan (cùng môn, nhãn, chủ đề, ngành). */
     @GetMapping("/api/documents/{id}/related")
     public ApiResponse<List<DocumentSummary>> related(@PathVariable Long id,
-            @RequestParam(defaultValue = "4") @Min(1) @Max(12) int limit,
+            @RequestParam(defaultValue = "6") @Min(1) @Max(12) int limit,
             @AuthenticationPrincipal AccountPrincipal principal) {
         return ApiResponse.ok(documentService.related(id, AccountPrincipal.idOf(principal), limit));
+    }
+
+    /**
+     * POST /api/documents/{id}/views - Ghi một lượt xem (gọi khi mở trang chi tiết).
+     * Khách cũng gọi được; trả về true nếu đã ghi lượt mới, false nếu bị bỏ qua (xem lại trong 30 phút...).
+     */
+    @PostMapping("/api/documents/{id}/views")
+    public ApiResponse<Boolean> recordView(@PathVariable Long id,
+            @Valid @RequestBody RecordViewRequest request,
+            @AuthenticationPrincipal AccountPrincipal principal) {
+        return ApiResponse.ok(documentViewService.record(id, AccountPrincipal.idOf(principal),
+                request.source(), request.visitor()));
     }
 
     // =========================================================
@@ -203,6 +223,34 @@ public class DocumentController {
         return ApiResponse.ok(documentService.history(principal.getId(), page, size));
     }
 
+    /** GET /api/users/me/views - Tài liệu đã xem gần đây (mỗi tài liệu một lần). */
+    @GetMapping("/api/users/me/views")
+    public ApiResponse<PageResponse<DocumentSummary>> viewed(@AuthenticationPrincipal AccountPrincipal principal,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "9") @Min(1) @Max(30) int size) {
+        return ApiResponse.ok(documentViewService.recent(principal.getId(), page, size));
+    }
+
+    /** GET /api/users/me/recommendations - Gợi ý cho bạn (theo lịch sử xem / tải / lưu của chính mình). */
+    @GetMapping("/api/users/me/recommendations")
+    public ApiResponse<Recommendations> recommendations(@AuthenticationPrincipal AccountPrincipal principal,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(20) int size) {
+        return ApiResponse.ok(recommendationService.forUser(principal.getId(), size));
+    }
+
+    /** GET /api/users/me/interests - Chủ đề quan tâm đã chọn. */
+    @GetMapping("/api/users/me/interests")
+    public ApiResponse<Interests> interests(@AuthenticationPrincipal AccountPrincipal principal) {
+        return ApiResponse.ok(recommendationService.interests(principal.getId()));
+    }
+
+    /** PUT /api/users/me/interests - Lưu chủ đề quan tâm (thay toàn bộ, danh sách rỗng = bỏ chọn hết). */
+    @PutMapping("/api/users/me/interests")
+    public ApiResponse<Interests> saveInterests(@AuthenticationPrincipal AccountPrincipal principal,
+            @Valid @RequestBody InterestsRequest request) {
+        return ApiResponse.ok(recommendationService.saveInterests(principal.getId(), request.categoryIds()));
+    }
+
     /** GET /api/users/me/bookmarks - Tài liệu đã lưu. */
     @GetMapping("/api/users/me/bookmarks")
     public ApiResponse<PageResponse<DocumentSummary>> saved(@AuthenticationPrincipal AccountPrincipal principal,
@@ -219,18 +267,9 @@ public class DocumentController {
         return ApiResponse.ok(null);
     }
 
-    /** POST /api/admin/documents/{id}/access - Admin cấp quyền đọc tài liệu có phí cho người dùng. */
-    @PostMapping("/api/admin/documents/{id}/access")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<Void> grant(@PathVariable Long id, @Valid @RequestBody GrantRequest request) {
-        documentService.grant(id, request.userId());
-        return ApiResponse.ok(null);
-    }
-
     // =========================================================
     // HÀM HỖ TRỢ
     // =========================================================
-
 
     /**
      * Trả file về trình duyệt kèm các header bảo mật:

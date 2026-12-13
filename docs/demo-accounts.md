@@ -1,24 +1,19 @@
 # Tài khoản dữ liệu mẫu
 
-Các tài khoản dưới đây được tạo bởi `scripts/seed_demo_data.py`, chỉ dùng để chạy thử trên máy local.
+Các tài khoản dưới đây có sẵn trong dữ liệu mẫu của nhóm, chỉ dùng để chạy thử trên máy local.
 
 ## Quản trị viên
 
-| Tên đăng nhập | Mật khẩu | Vai trò |
+Đăng nhập **chỉ bằng email**.
+
+| Email đăng nhập | Mật khẩu | Vai trò |
 |---|---|---|
-| `quantri` | `12345678` | Quản trị viên (ADMIN) |
-
-Tạo bằng `scripts/create-demo-admin.sql` (chạy lại sẽ đặt lại mật khẩu về `12345678`). Tài khoản `admin` cũ vẫn giữ nguyên.
-
-```powershell
-# Từ thư mục gốc, thay <mật khẩu MySQL> bằng mật khẩu root của bạn
-& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 knowledge_hub -e "source scripts/create-demo-admin.sql"
-```
+| `quantri@gmail.com` | `12345678` | Quản trị viên (ADMIN) |
 
 ## Thành viên
 
 **Mật khẩu chung:** `Hoctap@2026`
-Đăng nhập bằng **tên đăng nhập** hoặc email `tên-đăng-nhập@knowledgehub.test`.
+Đăng nhập bằng email `tên-đăng-nhập@gmail.com` (VD: `nguyenvanan@gmail.com`). Đây là địa chỉ giả cho dữ liệu mẫu; app không gửi email nên không có thư nào gửi tới các địa chỉ này.
 
 | Tên đăng nhập | Tên hiển thị | Trường / Khoa | Vai trò trong dữ liệu mẫu |
 |---|---|---|---|
@@ -42,13 +37,4 @@ Tạo bằng `scripts/create-demo-admin.sql` (chạy lại sẽ đặt lại m�
 - Câu trả lời, trả lời lồng nhau, bình chọn Hữu ích / Không hữu ích, lượt thích và lượt lưu
 - 29 tài liệu ở đủ các lĩnh vực: Java, CSDL, CTDL & GT, Python, Frontend, Mạng máy tính, An toàn thông tin,
   Trí tuệ nhân tạo, Hệ điều hành, Công nghệ phần mềm, Toán rời rạc, Điện toán đám mây, Thương mại điện tử,
-  Kỹ năng học tập, Tiếng Anh chuyên ngành. 2 tài liệu có phí.
-- Tài liệu của thành viên được `quantri` duyệt tự động (cần tạo tài khoản `quantri` trước khi chạy script)
-
-## Chạy lại
-
-```bash
-python scripts/seed_demo_data.py
-```
-
-Backend phải đang chạy ở cổng 8080. Chạy lại nhiều lần không bị trùng: bài viết và tài liệu đã có sẽ được bỏ qua.
+  Kỹ năng học tập, Tiếng Anh chuyên ngành. 2 tài liệu Pro (chỉ tài khoản Pro tải được).

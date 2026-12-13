@@ -1,67 +1,61 @@
 package com.knowledge.app.controller.organization;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.knowledge.app.common.exception.ApiException;
 import com.knowledge.app.common.response.ApiResponse;
-import com.knowledge.app.model.entity.Faculty;
-import com.knowledge.app.model.entity.Institution;
-import com.knowledge.app.model.enums.InstitutionType;
-import com.knowledge.app.repository.FacultyRepository;
-import com.knowledge.app.repository.InstitutionRepository;
+import com.knowledge.app.security.user.AccountPrincipal;
+import com.knowledge.app.service.organization.OrganizationService;
+import com.knowledge.app.service.organization.OrganizationService.InstitutionOption;
+import com.knowledge.app.service.organization.OrganizationService.MajorOption;
 
 /**
- * API công khai: danh sách trường và khoa (dùng cho các ô chọn ở form đăng ký, hồ sơ...).
+ * API công khai: tìm trường và ngành học (dùng cho các ô chọn ở form đăng ký, hồ sơ, bộ lọc thư viện...).
  */
 @RestController
-@Transactional(readOnly = true)
 public class OrganizationController {
 
-    private final InstitutionRepository institutionRepository;
-    private final FacultyRepository facultyRepository;
+    private final OrganizationService organizationService;
 
-    public OrganizationController(InstitutionRepository institutionRepository, FacultyRepository facultyRepository) {
-        this.institutionRepository = institutionRepository;
-        this.facultyRepository = facultyRepository;
+    public OrganizationController(OrganizationService organizationService) {
+        this.organizationService = organizationService;
     }
 
-    public record InstitutionInfo(Long id, String name, String type) {
-    }
-
-    public record FacultyInfo(Long id, Long institutionId, String name) {
-    }
-
-    /** Danh sách trường / tổ chức. */
+    /**
+     * Tìm trường / tổ chức. VD: /api/institutions?q=bach khoa hcm&limit=20
+     * (tìm theo tên, tên viết tắt, mã trường, tỉnh/thành). Không có q: "Khác" và các trường đầu danh sách.
+     */
     @GetMapping("/api/institutions")
-    public ApiResponse<List<InstitutionInfo>> institutions() {
-        List<InstitutionInfo> result = new ArrayList<>();
-        for (Institution institution : institutionRepository.findAllByOrderByNameAsc()) {
-            result.add(new InstitutionInfo(institution.getId(), institution.getName(), institution.getType()));
-        }
-        return ApiResponse.ok(result);
+    public ApiResponse<List<InstitutionOption>> institutions(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "20") int limit,
+            @AuthenticationPrincipal AccountPrincipal user) {
+        return ApiResponse.ok(organizationService.search(q, limit, AccountPrincipal.idOf(user)));
     }
 
-    /** Danh sách khoa của một trường. Tổ chức loại "OTHER" không có khoa. */
-    @GetMapping("/api/institutions/{id}/faculties")
-    public ApiResponse<List<FacultyInfo>> faculties(@PathVariable Long id) {
-        Institution institution = institutionRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy trường/tổ chức"));
+    /** Thông tin một trường (để hiện tên trường đang chọn). */
+    @GetMapping("/api/institutions/{id}")
+    public ApiResponse<InstitutionOption> institution(@PathVariable Long id) {
+        return ApiResponse.ok(organizationService.option(id));
+    }
 
-        List<FacultyInfo> result = new ArrayList<>();
-        if (InstitutionType.OTHER.is(institution.getType())) {
-            return ApiResponse.ok(result);
-        }
+    /** Tìm ngành học. VD: /api/majors?q=cong nghe&limit=20 (tìm theo tên không dấu hoặc mã ngành). */
+    @GetMapping("/api/majors")
+    public ApiResponse<List<MajorOption>> majors(
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "20") int limit,
+            @AuthenticationPrincipal AccountPrincipal user) {
+        return ApiResponse.ok(organizationService.searchMajors(q, limit, AccountPrincipal.idOf(user)));
+    }
 
-        for (Faculty faculty : facultyRepository.findByInstitutionIdOrderByNameAsc(id)) {
-            result.add(new FacultyInfo(faculty.getId(), faculty.getInstitution().getId(), faculty.getName()));
-        }
-        return ApiResponse.ok(result);
+    /** Thông tin một ngành (để hiện tên ngành đang chọn). */
+    @GetMapping("/api/majors/{id}")
+    public ApiResponse<MajorOption> major(@PathVariable Long id) {
+        return ApiResponse.ok(organizationService.majorOption(id));
     }
 }

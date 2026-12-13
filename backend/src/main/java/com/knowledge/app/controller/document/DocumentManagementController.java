@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.knowledge.app.common.response.ApiResponse;
 import com.knowledge.app.common.response.PageResponse;
+import com.knowledge.app.model.dto.request.document.DocumentAccessRequest;
 import com.knowledge.app.model.dto.request.document.EditDocumentRequest;
 import com.knowledge.app.model.dto.response.document.ManagedDocument;
 import com.knowledge.app.security.user.AccountPrincipal;
@@ -71,6 +72,13 @@ public class DocumentManagementController {
     }
 
     /** Xoá tài liệu của tôi. */
+    /** PUT /api/users/me/documents/{id}/access {version, accessType} - Đổi nhanh Miễn phí / Pro. */
+    @PutMapping("/api/users/me/documents/{id}/access")
+    public ApiResponse<ManagedDocument> changeAccess(@AuthenticationPrincipal AccountPrincipal user,
+            @PathVariable Long id, @Valid @RequestBody DocumentAccessRequest request) {
+        return ApiResponse.ok(documentService.changeAccess(user.getId(), id, request.accessType(), request.version()));
+    }
+
     @DeleteMapping("/api/users/me/documents/{id}")
     public ApiResponse<Void> remove(@AuthenticationPrincipal AccountPrincipal user, @PathVariable Long id,
             @RequestParam @PositiveOrZero Long version) {

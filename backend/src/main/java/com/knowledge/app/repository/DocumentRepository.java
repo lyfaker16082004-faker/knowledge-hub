@@ -17,7 +17,7 @@ import com.knowledge.app.model.entity.Document;
 /**
  * Truy vấn bảng tài liệu (Document).
  *
- * @EntityGraph: lấy luôn category, author, institution, faculty trong cùng 1 câu query
+ * @EntityGraph: lấy luôn category, author, institution, major trong cùng 1 câu query
  * (tránh lỗi N+1 query khi truy cập các quan hệ này).
  */
 public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSpecificationExecutor<Document> {
@@ -26,14 +26,14 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
      * Tìm tài liệu đã công bố theo bộ lọc.
      * Tham số nào là null (hoặc chuỗi rỗng với access) thì bỏ qua điều kiện đó.
      */
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty" })
+    @EntityGraph(attributePaths = { "category", "author", "institution", "major" })
     @Query("""
             select d from Document d
             where d.status = 'PUBLISHED'
               and d.category.active = true
               and (:category is null or d.category.id = :category)
               and (:institution is null or d.institution.id = :institution)
-              and (:faculty is null or d.faculty.id = :faculty)
+              and (:major is null or d.major.id = :major)
               and (:access = '' or d.accessType = :access)
               and (lower(d.title) like lower(concat('%', :q, '%'))
                    or lower(d.summary) like lower(concat('%', :q, '%')))
@@ -42,10 +42,10 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
             @Param("category") Long category,
             @Param("access") String access,
             @Param("institution") Long institution,
-            @Param("faculty") Long faculty,
+            @Param("major") Long major,
             Pageable page);
 
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty" })
+    @EntityGraph(attributePaths = { "category", "author", "institution", "major" })
     Optional<Document> findByIdAndStatus(Long id, String status);
 
     /**
@@ -65,14 +65,14 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
      * Giống catalogue() nhưng sắp xếp theo số lượt tải kể từ thời điểm "since" (phổ biến nhất lên đầu).
      * countQuery dùng để đếm tổng số kết quả phục vụ phân trang.
      */
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty" })
+    @EntityGraph(attributePaths = { "category", "author", "institution", "major" })
     @Query(value = """
             select d from Document d
             where d.status = 'PUBLISHED'
               and d.category.active = true
               and (:category is null or d.category.id = :category)
               and (:institution is null or d.institution.id = :institution)
-              and (:faculty is null or d.faculty.id = :faculty)
+              and (:major is null or d.major.id = :major)
               and (:access = '' or d.accessType = :access)
               and (lower(d.title) like lower(concat('%', :q, '%'))
                    or lower(d.summary) like lower(concat('%', :q, '%')))
@@ -85,7 +85,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
               and d.category.active = true
               and (:category is null or d.category.id = :category)
               and (:institution is null or d.institution.id = :institution)
-              and (:faculty is null or d.faculty.id = :faculty)
+              and (:major is null or d.major.id = :major)
               and (:access = '' or d.accessType = :access)
               and (lower(d.title) like lower(concat('%', :q, '%'))
                    or lower(d.summary) like lower(concat('%', :q, '%')))
@@ -94,7 +94,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
             @Param("category") Long category,
             @Param("access") String access,
             @Param("institution") Long institution,
-            @Param("faculty") Long faculty,
+            @Param("major") Long major,
             @Param("since") LocalDateTime since,
             Pageable page);
 
@@ -109,43 +109,9 @@ public interface DocumentRepository extends JpaRepository<Document, Long>, JpaSp
             """)
     long countFree();
 
-    /**
-     * Ứng viên cho mục "Tài liệu liên quan": tài liệu đã công bố, khác tài liệu đang xem,
-     * và cùng chủ đề HOẶC cùng môn học. Mới nhất lên đầu.
-     *
-     * Dùng "left join d.subject s" vì nhiều tài liệu không có môn học;
-     * nếu viết thẳng d.subject.id thì JPA sẽ dùng inner join và loại mất các tài liệu đó.
-     */
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty", "subject" })
-    @Query("""
-            select d from Document d
-            left join d.subject s
-            where d.status = 'PUBLISHED'
-              and d.category.active = true
-              and d.id <> :documentId
-              and (d.category.id = :categoryId or s.id = :subjectId)
-            order by d.publishedAt desc, d.id desc
-            """)
-    List<Document> relatedCandidates(@Param("documentId") Long documentId,
-            @Param("categoryId") Long categoryId,
-            @Param("subjectId") Long subjectId,
-            Pageable page);
-
-    /**
-     * Tài liệu mới nhất (trừ tài liệu đang xem), dùng để bù cho đủ số lượng
-     * khi không có đủ tài liệu cùng chủ đề / môn học.
-     */
-    @EntityGraph(attributePaths = { "category", "author", "institution", "faculty", "subject" })
-    @Query("""
-            select d from Document d
-            where d.status = 'PUBLISHED'
-              and d.category.active = true
-              and d.id <> :documentId
-            order by d.publishedAt desc, d.id desc
-            """)
-    List<Document> latestPublishedExcept(@Param("documentId") Long documentId, Pageable page);
-
     boolean existsByInstitutionId(Long institutionId);
 
-    boolean existsByFacultyId(Long facultyId);
+    boolean existsByMajorId(Long majorId);
+
+    long countByMajorId(Long majorId);
 }

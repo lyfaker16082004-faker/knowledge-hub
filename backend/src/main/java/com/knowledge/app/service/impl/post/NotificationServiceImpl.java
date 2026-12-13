@@ -33,7 +33,6 @@ public class NotificationServiceImpl implements NotificationService {
              FROM comments c
             JOIN posts p ON p.id = c.post_id
             JOIN users u ON u.id = c.author_id
-            LEFT JOIN user_profiles pr ON pr.user_id = u.id
             LEFT JOIN comments parent ON parent.id = c.parent_id
             WHERE c.status = 'VISIBLE' AND p.status = 'PUBLISHED' AND u.status = 'ACTIVE'
               AND c.author_id <> ?
@@ -64,7 +63,7 @@ public class NotificationServiceImpl implements NotificationService {
 
         List<NotificationItem> items = jdbcTemplate.query("""
                 SELECT c.id, c.post_id, p.title, SUBSTRING(c.content, 1, 160) AS excerpt, c.created_at,
-                       u.id AS author_id, u.username, pr.display_name, pr.avatar_url,
+                       u.id AS author_id, u.username, u.display_name, u.avatar_url,
                        CASE WHEN parent.author_id = ? THEN 'REPLY' ELSE 'COMMENT' END AS kind
                 """ + FROM_WHERE + " ORDER BY c.created_at DESC, c.id DESC LIMIT ?",
                 (rs, i) -> {

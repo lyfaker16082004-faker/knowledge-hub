@@ -24,12 +24,35 @@ public class PostView extends BaseEntity {
     @Column(name = "viewed_at", nullable = false)
     private LocalDateTime viewedAt;
 
-    public Post getPost() { return post; }
-    public void setPost(Post post) { this.post = post; }
-    public User getViewer() { return viewer; }
-    public void setViewer(User viewer) { this.viewer = viewer; }
-    public String getVisitorHash() { return visitorHash; }
-    public void setVisitorHash(String visitorHash) { this.visitorHash = visitorHash; }
-    public LocalDateTime getViewedAt() { return viewedAt; }
-    public void setViewedAt(LocalDateTime viewedAt) { this.viewedAt = viewedAt; }
+    public Post getPost() {
+        return post;
+    }
+
+    public void setPost(Post post) {
+        this.post = post;
+    }
+
+    public User getViewer() {
+        return viewer;
+    }
+
+    public void setViewer(User viewer) {
+        this.viewer = viewer;
+    }
+
+    public String getVisitorHash() {
+        return visitorHash;
+    }
+
+    public void setVisitorHash(String visitorHash) {
+        this.visitorHash = visitorHash;
+    }
+
+    public LocalDateTime getViewedAt() {
+        return viewedAt;
+    }
+
+    public void setViewedAt(LocalDateTime viewedAt) {
+        this.viewedAt = viewedAt;
+    }
 }
