@@ -78,7 +78,6 @@ public class SecurityConfig {
                         "/api/subjects/*",
                         "/api/documents",
                         "/api/documents/*",
-                        "/api/documents/*/related",
                         "/api/documents/*/files/*/sample",
                         "/api/avatars/*",
                         "/api/post-images/*",
@@ -108,6 +107,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST,
                         "/api/documents",
                         "/api/documents/*/files/*/download",
+                        "/api/documents/*/summary",
                         "/api/proposals/*")
                 .authenticated()
                 .requestMatchers(

@@ -30,6 +30,8 @@ export default function DocumentPreview({ detail }: { detail: DocumentDetail }) 
   const [opened, setOpened] = useState<Opened | null>(null);
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState('');
+  // Ẩn / hiện khung xem mà không bỏ tệp đã mở (mở lại không phải tải lại)
+  const [hidden, setHidden] = useState(false);
 
   const published = detail.status === 'PUBLISHED';
   const firstFile = detail.files[0];
@@ -51,8 +53,18 @@ export default function DocumentPreview({ detail }: { detail: DocumentDetail }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.document.id]);
 
+  /** Bấm nút của tệp đang hiện đúng bản đó: đóng / mở khung xem; khác tệp hoặc khác bản: mở tệp. */
+  function toggle(fileId: number, name: string, sample: boolean) {
+    if (opened?.fileId === fileId && opened.sample === sample) {
+      setHidden((h) => !h);
+      return;
+    }
+    void open(fileId, name, sample);
+  }
+
   /** Mở một file. sample = true: chỉ mở bản xem thử. */
   async function open(fileId: number, name: string, sample: boolean) {
+    setHidden(false);
     setLoadingId(fileId);
     setError('');
     try {
@@ -110,6 +122,8 @@ export default function DocumentPreview({ detail }: { detail: DocumentDetail }) 
           const kind = fileKind(f.name);
           const info = KIND_INFO[kind];
           const isOpen = opened?.fileId === f.id;
+          const showingSample = isOpen && !!opened?.sample && !hidden;
+          const showingFull = isOpen && !opened?.sample && !hidden;
           const isLoading = loadingId === f.id;
           return (
             <li key={f.id} className={isOpen ? 'pv-file is-open' : 'pv-file'}>
@@ -127,22 +141,24 @@ export default function DocumentPreview({ detail }: { detail: DocumentDetail }) 
                 {published && (
                   <button
                     type="button"
-                    className={isOpen && opened?.sample ? 'button primary compact' : 'button secondary compact'}
+                    className={showingSample ? 'button primary compact' : 'button secondary compact'}
                     disabled={loadingId !== null}
-                    onClick={() => open(f.id, f.name, true)}
+                    aria-pressed={showingSample}
+                    onClick={() => toggle(f.id, f.name, true)}
                   >
-                    <Icon name="eye" size={14} />
-                    {isLoading ? 'Đang mở…' : 'Xem thử'}
+                    <Icon name={showingSample ? 'eyeOff' : 'eye'} size={14} />
+                    {isLoading ? 'Đang mở…' : showingSample ? 'Ẩn xem thử' : 'Xem thử'}
                   </button>
                 )}
                 {detail.canPreview && (
                   <button
                     type="button"
-                    className={isOpen && !opened?.sample ? 'button primary compact' : 'button secondary compact'}
+                    className={showingFull ? 'button primary compact' : 'button secondary compact'}
                     disabled={loadingId !== null}
-                    onClick={() => open(f.id, f.name, false)}
+                    aria-pressed={showingFull}
+                    onClick={() => toggle(f.id, f.name, false)}
                   >
-                    {isLoading ? 'Đang mở…' : 'Bản đầy đủ'}
+                    {isLoading ? 'Đang mở…' : showingFull ? 'Ẩn bản đầy đủ' : 'Bản đầy đủ'}
                   </button>
                 )}
               </span>
@@ -162,19 +178,25 @@ export default function DocumentPreview({ detail }: { detail: DocumentDetail }) 
       )}
 
       {/* Khung xem */}
-      {opened && (
+      {opened && !hidden && (
         <div className="pv-stage">
           <div className="pv-stage-bar">
             <span>
               <strong>{opened.name}</strong>
               <em>{opened.sample ? 'Bản xem thử' : 'Bản xem trước đầy đủ'}</em>
             </span>
-            {!opened.sample && (
-              <a className="button secondary compact" href={opened.url} download={opened.name}>
-                <Icon name="download" size={14} />
-                Tải bản xem trước
-              </a>
-            )}
+            <span className="pv-stage-actions">
+              {!opened.sample && (
+                <a className="button secondary compact" href={opened.url} download={opened.name}>
+                  <Icon name="download" size={14} />
+                  Tải bản xem trước
+                </a>
+              )}
+              <button type="button" className="button secondary compact" onClick={() => setHidden(true)}>
+                <Icon name="eyeOff" size={14} />
+                Ẩn
+              </button>
+            </span>
           </div>
           {loadingId === opened.fileId ? (
             <div className="library-loading" role="status">

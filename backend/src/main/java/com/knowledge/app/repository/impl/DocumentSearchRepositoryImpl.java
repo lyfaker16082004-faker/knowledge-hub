@@ -127,36 +127,6 @@ public class DocumentSearchRepositoryImpl implements DocumentSearchRepository {
         return new PageImpl<>(orderedDocuments, PageRequest.of(page, size), totalCount);
     }
 
-    @Override
-    public List<Document> related(Long documentId, int limit) {
-        // Điểm của từng tài liệu ứng viên "o" so với tài liệu gốc "src"
-        String score = "(CASE WHEN o.subject_id IS NOT NULL AND o.subject_id = src.subject_id THEN 5 ELSE 0 END)"
-                + " + 2 * (SELECT COUNT(*) FROM document_tags a JOIN document_tags b ON b.tag_id = a.tag_id"
-                + "        WHERE a.document_id = src.id AND b.document_id = o.id)"
-                + " + (CASE WHEN o.category_id = src.category_id THEN 3 ELSE 0 END)"
-                + " + (CASE WHEN o.major_id IS NOT NULL AND o.major_id = src.major_id THEN 1 ELSE 0 END)";
-        String sql = "SELECT o.id, " + score + " AS score"
-                + " FROM documents src JOIN documents o ON o.id <> src.id"
-                + " JOIN categories c ON c.id = o.category_id"
-                + " WHERE src.id = ? AND o.status = 'PUBLISHED' AND c.active = true"
-                + " HAVING score > 0"
-                + " ORDER BY score DESC,"
-                + " (SELECT COUNT(*) FROM document_downloads dl WHERE dl.document_id = o.id) DESC,"
-                + " o.published_at DESC, o.id DESC"
-                + " LIMIT ?";
-        List<Long> ids = jdbcTemplate.query(sql, (row, rowNumber) -> row.getLong(1), documentId, limit);
-
-        Map<Long, Document> documentsById = new HashMap<>();
-        for (Document document : documentRepository.findAllById(ids)) {
-            documentsById.put(document.getId(), document);
-        }
-        List<Document> ordered = new ArrayList<>();
-        for (Long id : ids) {
-            ordered.add(documentsById.get(id));
-        }
-        return ordered;
-    }
-
     /** Thêm điều kiện "AND cột = ?" nếu giá trị khác null. */
     private void addEqualFilter(StringBuilder where, List<Object> params, String column, Long value) {
         if (value != null) {

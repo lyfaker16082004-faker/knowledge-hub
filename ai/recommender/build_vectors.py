@@ -1,16 +1,17 @@
 # Tạo vector TF-IDF cho mọi tài liệu đã duyệt và ghi vào bảng document_vectors của MySQL.
 # Spring Boot đọc bảng này để tính "Gợi ý cho bạn" (Java không tách từ tiếng Việt được nên phần NLP nằm ở đây).
 #
-# Chạy (đứng ở thư mục recommender-lab):
-#   python src/build_vectors.py            # tạo lại toàn bộ vector và ghi vào MySQL
-#   python src/build_vectors.py --dry-run  # chỉ tính và in thống kê, không ghi
+# Chạy (đứng ở thư mục gốc project):
+#   python ai/recommender/build_vectors.py            # tạo lại toàn bộ vector và ghi vào MySQL
+#   python ai/recommender/build_vectors.py --dry-run  # chỉ tính và in thống kê, không ghi
 #
 # Khi nào chạy: sau khi admin duyệt / gỡ tài liệu, và mỗi đêm (Task Scheduler / cron).
 # Mỗi lần chạy TẠO LẠI TOÀN BỘ: TF-IDF cần một từ điển chung, thêm lẻ từng tài liệu thì từ mới không được tính
 # và trọng số IDF cũ dần sai. Vài nghìn tài liệu chỉ mất vài giây.
 #
-# Cách làm sạch, tách từ và tham số TF-IDF giống notebook 05, 06, 09, 10 (đã chọn ở notebook 12).
-# Chỉ đọc tài liệu, nhãn (không đọc thông tin người dùng). Mật khẩu DB lấy như data_collection.py.
+# Cách làm sạch, tách từ và tham số TF-IDF giống notebook 05, 06, 09, 10 của phần nghiên cứu recommender-lab
+# (đã chọn ở notebook 12; lab để ngoài project).
+# Chỉ đọc tài liệu, nhãn (không đọc thông tin người dùng). Mật khẩu DB đọc từ cấu hình backend (ai/db.py).
 
 import argparse
 import html
@@ -27,8 +28,8 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from underthesea import word_tokenize
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from data_collection import _chay_sql, _mysql, doc_cau_hinh_db  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from db import _chay_sql, _mysql, doc_cau_hinh_db  # noqa: E402
 
 MO_HINH = "tfidf"
 

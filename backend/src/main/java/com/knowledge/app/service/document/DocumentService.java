@@ -41,9 +41,6 @@ public interface DocumentService {
     /** Chi tiết một tài liệu. */
     DocumentDetail detail(Long id, Long userId);
 
-    /** Tài liệu liên quan (đã công bố) để gợi ý ở cuối trang chi tiết. */
-    List<DocumentSummary> related(Long id, Long userId, int limit);
-
     /** Tải file của tài liệu. */
     DownloadPayload download(Long documentId, Long fileId, Long userId);
 

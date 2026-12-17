@@ -102,7 +102,7 @@ export function DocumentCover({ doc, large = false }: { doc: DocumentItem; large
 
 /**
  * Thẻ hiển thị một tài liệu trong danh sách. Bấm vào để mở trang chi tiết.
- * from: nơi đặt thẻ (library, search, related...), gửi kèm để thống kê lượt xem đến từ đâu.
+ * from: nơi đặt thẻ (library, search, recommend...), gửi kèm để thống kê lượt xem đến từ đâu.
  */
 export function DocumentCard({ doc, from }: { doc: DocumentItem; from?: string }) {
   const isFree = doc.accessType === 'FREE';

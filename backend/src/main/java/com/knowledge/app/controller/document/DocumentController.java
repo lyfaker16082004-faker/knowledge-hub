@@ -26,6 +26,7 @@ import com.knowledge.app.common.response.ApiResponse;
 import com.knowledge.app.common.response.PageResponse;
 import com.knowledge.app.model.dto.request.document.RecordViewRequest;
 import com.knowledge.app.model.dto.request.document.UploadDocumentRequest;
+import com.knowledge.app.model.dto.response.document.SummaryResult;
 import com.knowledge.app.model.dto.response.document.DocumentDetail;
 import com.knowledge.app.model.dto.response.document.DocumentSummary;
 import com.knowledge.app.model.dto.response.document.LibraryResponses.CatalogueStats;
@@ -42,6 +43,7 @@ import com.knowledge.app.service.document.DocumentService.DownloadPayload;
 import com.knowledge.app.service.document.DocumentViewService;
 import com.knowledge.app.service.document.OfficeTextPreview;
 import com.knowledge.app.service.document.RecommendationService;
+import com.knowledge.app.service.document.SummaryService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -61,13 +63,16 @@ public class DocumentController {
     private final OfficeTextPreview officeTextPreview;
     private final DocumentViewService documentViewService;
     private final RecommendationService recommendationService;
+    private final SummaryService summaryService;
 
     public DocumentController(DocumentService documentService, OfficeTextPreview officeTextPreview,
-            DocumentViewService documentViewService, RecommendationService recommendationService) {
+            DocumentViewService documentViewService, RecommendationService recommendationService,
+            SummaryService summaryService) {
         this.documentService = documentService;
         this.officeTextPreview = officeTextPreview;
         this.documentViewService = documentViewService;
         this.recommendationService = recommendationService;
+        this.summaryService = summaryService;
     }
 
     // ===================== DTO nhận từ client =====================
@@ -118,12 +123,14 @@ public class DocumentController {
         return ApiResponse.ok(documentService.detail(id, AccountPrincipal.idOf(principal)));
     }
 
-    /** GET /api/documents/{id}/related?limit=6 - Tài liệu liên quan (cùng môn, nhãn, chủ đề, ngành). */
-    @GetMapping("/api/documents/{id}/related")
-    public ApiResponse<List<DocumentSummary>> related(@PathVariable Long id,
-            @RequestParam(defaultValue = "6") @Min(1) @Max(12) int limit,
+    /**
+     * POST /api/documents/{id}/summary - "Tóm tắt ý chính" (Pro / admin). Tóm tắt ngay lúc bấm, không lưu database.
+     * Cần dịch vụ Python ai/summarizer/summarizer_service.py đang chạy (mặc định 127.0.0.1:8090).
+     */
+    @PostMapping("/api/documents/{id}/summary")
+    public ApiResponse<SummaryResult> summarize(@PathVariable Long id,
             @AuthenticationPrincipal AccountPrincipal principal) {
-        return ApiResponse.ok(documentService.related(id, AccountPrincipal.idOf(principal), limit));
+        return ApiResponse.ok(summaryService.summarize(id, principal.getId()));
     }
 
     /**

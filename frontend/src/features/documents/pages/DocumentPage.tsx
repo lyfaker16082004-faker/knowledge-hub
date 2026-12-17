@@ -3,9 +3,9 @@ import type { Account } from '../../auth/types';
 import { useRemote } from '../../../shared/hooks/useRemote';
 import { downloadFile, mutate, errorMessage } from '../../../shared/api/http-client';
 import Icon from '../../../shared/components/ui/Icon';
-import type { DocumentDetail, DocumentItem } from '../types';
+import type { DocumentDetail } from '../types';
 import { accessLabel, fileSize, levelNames, formatName, documentStatuses } from '../types';
-import { DocumentCover, DocumentGrid, RemoteState } from '../components/LibraryUI';
+import { DocumentCover, RemoteState } from '../components/LibraryUI';
 import DocumentPreview from '../components/DocumentPreview';
 import { DocumentDescription } from '../components/DocumentDescription';
 
@@ -99,6 +99,8 @@ export default function DocumentPage({ id, user, requireLogin, from }: Props) {
   }
 
   const detail = resource.data;
+  const keyPoints = useKeyPoints(id);
+  const canSummarize = !!detail && detail.status === 'PUBLISHED' && detail.files.length > 0;
 
   return (
     <div className="dd-page">
@@ -109,6 +111,8 @@ export default function DocumentPage({ id, user, requireLogin, from }: Props) {
         <div className="dd-layout">
           <div className="dd-main">
             <DocumentHeader detail={detail} user={user} />
+
+            {canSummarize && keyPoints.open && <KeyPointsResult state={keyPoints} />}
 
             <section className="dd-section">
               <h2>Về tài liệu này</h2>
@@ -128,36 +132,123 @@ export default function DocumentPage({ id, user, requireLogin, from }: Props) {
               if (!user) requireLogin();
               else if (detail.files[0]) download(detail.files[0].id, detail.files[0].name);
             }}
-            onToggleSave={toggleSave} />
+            onToggleSave={toggleSave}
+            summary={canSummarize ? {
+              state: keyPoints,
+              onClick: () => {
+                if (!user) requireLogin();
+                else if (!(user.pro || user.roles.includes('ADMIN'))) window.location.hash = '#pro';
+                else keyPoints.run();
+              },
+            } : null} />
         </div>
 
-        <RelatedDocuments id={id} doc={detail.document} />
       </>}
     </div>
   );
 }
 
 /* =========================================================
-   CUỐI TRANG: TÀI LIỆU LIÊN QUAN
-   (cùng môn học, nhãn, chủ đề hoặc ngành - backend chấm điểm và xếp hạng)
+   TÓM TẮT Ý CHÍNH (Pro)
+   Nút nằm ở khung thao tác bên phải (cạnh Tải / Lưu); kết quả hiện ở cột chính ngay dưới tiêu đề.
+   Bấm nút mới tóm tắt: backend gửi file sang dịch vụ Python (TextRank, câu lấy nguyên văn
+   trong tài liệu), không lưu lại - file bị sửa thì lần bấm sau theo file mới.
    ========================================================= */
-function RelatedDocuments({ id, doc }: { id: number; doc: DocumentItem }) {
-  const related = useRemote<DocumentItem[]>(`/documents/${id}/related?limit=6`);
-  const items = related.data || [];
+type SummarySection = { title: string | null; sentences: string[] };
+type SummaryResult = { status: 'DONE' | 'SKIPPED'; overview: string[]; sections: SummarySection[]; reason: string | null; method: string | null; seconds: number | null };
+type KeyPoints = ReturnType<typeof useKeyPoints>;
 
-  // Không có tài liệu nào liên quan thì ẩn hẳn mục này
-  if (!related.loading && items.length === 0) return null;
+function useKeyPoints(id: number) {
+  const [result, setResult] = useState<SummaryResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
+  const [showSections, setShowSections] = useState(false);
+  const boxRef = useRef<HTMLElement>(null);
 
+  // Sang tài liệu khác thì xóa kết quả cũ
+  useEffect(() => { setResult(null); setError(''); setOpen(false); setShowSections(false); }, [id]);
+
+  // Mở khung kết quả thì cuộn tới (trên điện thoại khung nút nằm dưới nội dung)
+  useEffect(() => {
+    if (open) boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [open]);
+
+  async function run() {
+    setOpen(true); setLoading(true); setError('');
+    try {
+      setResult(await mutate<SummaryResult>(`/documents/${id}/summary`, 'POST'));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return { result, loading, error, open, showSections, boxRef, run,
+    reopen: () => setOpen(true), close: () => setOpen(false), toggleSections: () => setShowSections((v) => !v) };
+}
+
+function SummaryButton({ user, state, onClick }: { user: Account | null; state: KeyPoints; onClick: () => void }) {
+  const allowed = !!user && (user.pro || user.roles.includes('ADMIN'));
+  let label = 'Tóm tắt ý chính';
+  if (state.loading) label = 'Đang tóm tắt…';
+  else if (allowed && state.result && state.open) label = 'Tóm tắt lại';
+  else if (allowed && state.result) label = 'Xem tóm tắt';
   return (
-    <section className="dd-related" aria-labelledby="dd-related-title">
-      <div className="dd-related-head">
-        <h2 id="dd-related-title">Tài liệu liên quan</h2>
-        <a href={`#documents?category=${doc.categoryId}&global=true`}>
-          Xem thêm về {doc.category}
-          <Icon name="arrow" size={15} />
-        </a>
+    <button className="button secondary full dd-gist-button"
+      onClick={allowed && state.result && !state.open ? state.reopen : onClick}
+      disabled={state.loading}
+      title={allowed ? 'Xem nhanh ý chính: tổng quan và từng phần' : 'Dành cho tài khoản Pro'}>
+      {state.loading ? <span className="spinner" /> : <Icon name={allowed ? 'bulb' : 'lock'} size={18} />}
+      {label}
+      {!allowed && <span className="dd-gist-badge">Pro</span>}
+    </button>
+  );
+}
+
+function KeyPointsResult({ state }: { state: KeyPoints }) {
+  const { result, loading, error } = state;
+  return (
+    <section className="dd-section dd-gist" aria-labelledby="dd-gist-title" aria-busy={loading} ref={state.boxRef}>
+      <div className="dd-gist-head">
+        <h2 id="dd-gist-title"><Icon name="bulb" size={18} />Tóm tắt ý chính <span className="dd-gist-badge">Pro</span></h2>
+        <button className="dd-gist-close" onClick={state.close} aria-label="Đóng tóm tắt"><Icon name="close" size={18} /></button>
       </div>
-      {related.loading && !related.data ? <div className="dd-related-loading"><span className="spinner" /></div> : <DocumentGrid documents={items} from="related" />}
+
+      {loading && <p className="dd-muted dd-gist-loading"><span className="spinner" />Đang đọc tài liệu và chọn câu ý chính…</p>}
+      {!loading && error && <p className="dd-gist-error" role="alert">{error}</p>}
+      {!loading && result?.status === 'DONE' && (
+        <>
+          <h3 className="dd-gist-sub">Tổng quan</h3>
+          <ul className="dd-gist-list">
+            {result.overview.map((sentence, index) => <li key={index}>{sentence}</li>)}
+          </ul>
+          {result.sections.length > 0 && (
+            <>
+              <button className="dd-gist-toggle" onClick={state.toggleSections} aria-expanded={state.showSections}>
+                {state.showSections ? 'Thu gọn' : `Xem nội dung từng phần (${result.sections.length} phần)`}
+              </button>
+              {state.showSections && (
+                <ol className="dd-gist-sections">
+                  {result.sections.map((section, index) => (
+                    <li key={index}>
+                      <h4>{section.title || `Phần ${index + 1}`}</h4>
+                      <ul className="dd-gist-list">
+                        {section.sentences.map((sentence, k) => <li key={k}>{sentence}</li>)}
+                      </ul>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          )}
+          <p className="dd-gist-note">Các câu được chọn tự động (thuật toán TextRank), giữ nguyên văn trong tài liệu, có thể chưa đủ ý – hãy đọc tài liệu để hiểu đầy đủ.</p>
+        </>
+      )}
+      {!loading && result?.status === 'SKIPPED' && (
+        <p className="dd-muted">Không tóm tắt được tài liệu này{result.reason ? `: ${result.reason}` : ''}.</p>
+      )}
     </section>
   );
 }
@@ -307,9 +398,11 @@ type DownloadPanelProps = {
   error: string;
   onDownload: () => void;
   onToggleSave: () => void;
+  /** Nút "Tóm tắt ý chính" (null = tài liệu chưa công bố / không có tệp: không hiện nút) */
+  summary: { state: KeyPoints; onClick: () => void } | null;
 };
 
-function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggleSave }: DownloadPanelProps) {
+function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggleSave, summary }: DownloadPanelProps) {
   const doc = detail.document;
   const isFree = doc.accessType === 'FREE';
   const totalSize = detail.files.reduce((sum, file) => sum + file.sizeBytes, 0);
@@ -341,6 +434,7 @@ function DownloadPanel({ detail, user, busy, notice, error, onDownload, onToggle
           <button className="button secondary full" disabled={busy} onClick={onToggleSave} aria-pressed={detail.saved}>
             <Icon name={detail.saved ? 'check' : 'bookmark'} size={18} />{detail.saved ? 'Đã lưu' : 'Lưu để đọc sau'}
           </button>
+          {summary && <SummaryButton user={user} {...summary} />}
 
           {/* Thông báo hiện ngay dưới nút bấm để người dùng thấy kết quả */}
           {error && <div className="dd-alert is-error" role="alert">{error}</div>}

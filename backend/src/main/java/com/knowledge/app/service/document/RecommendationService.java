@@ -7,7 +7,6 @@ import com.knowledge.app.model.dto.response.document.Recommendations;
 
 /**
  * Mục "Gợi ý cho bạn": gợi ý tài liệu theo lịch sử xem / tải / lưu của người dùng (lọc theo nội dung, TF-IDF).
- * Mục "Tài liệu liên quan" ở trang chi tiết không dùng service này (dùng câu SQL trong DocumentSearchRepository).
  */
 public interface RecommendationService {
 

@@ -1,0 +1,6 @@
+# Code Python chạy cùng web (phần nghiên cứu / notebook để ngoài project)
+numpy
+scikit-learn      # recommender: TF-IDF
+underthesea       # tách từ, tách câu tiếng Việt
+pymupdf           # summarizer: đọc PDF
+python-docx       # summarizer: đọc DOCX

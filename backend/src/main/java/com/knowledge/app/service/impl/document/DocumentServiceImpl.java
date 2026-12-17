@@ -218,16 +218,6 @@ public class DocumentServiceImpl implements DocumentService {
      * Xem chi tiết một tài liệu.
      */
     @Override
-    public List<DocumentSummary> related(Long documentId, Long userId, int limit) {
-        findVisibleDocument(documentId, userId); // 404 nếu không có hoặc người xem không được thấy
-        List<DocumentSummary> items = new ArrayList<>();
-        for (Document document : documentSearchRepository.related(documentId, limit)) {
-            items.add(documentMapper.toSummary(document));
-        }
-        return items;
-    }
-
-    @Override
     public DocumentDetail detail(Long documentId, Long userId) {
         Document document = findVisibleDocument(documentId, userId);
 

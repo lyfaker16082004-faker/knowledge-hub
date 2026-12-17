@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 /**
  * Bảng document_vectors: vector TF-IDF của mỗi tài liệu đã duyệt, dùng cho mục "Gợi ý cho bạn".
  *
- * - Không do web ghi: script Python recommender-lab/src/build_vectors.py tạo lại TOÀN BỘ bảng mỗi lần chạy
+ * - Không do web ghi: script Python ai/recommender/build_vectors.py tạo lại TOÀN BỘ bảng mỗi lần chạy
  *   (khi duyệt / gỡ tài liệu và mỗi đêm), vì tách từ tiếng Việt chỉ làm được bên Python.
  * - vector: dạng "chỉ_số:trọng_số chỉ_số:trọng_số ...", đã chuẩn hóa độ dài = 1. Chỉ số là vị trí của từ trong
  *   từ điển của lần chạy đó, nên chỉ so sánh được các vector cùng built_at.

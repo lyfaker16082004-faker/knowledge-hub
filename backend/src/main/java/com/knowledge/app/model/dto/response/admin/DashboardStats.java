@@ -14,7 +14,7 @@ import java.util.List;
  * @param revenue    doanh thu Pro (VNPAY đã thanh toán) 6 tháng gần nhất
  * @param categories số tài liệu theo chủ đề
  * @param institutions trường có nhiều thành viên nhất
- * @param viewSources lượt xem theo nguồn vào trang (related, search, library...) trong khoảng xem
+ * @param viewSources lượt xem theo nguồn vào trang (search, library...) trong khoảng xem
  */
 public record DashboardStats(List<String> days, List<Long> users, List<Long> documents, List<Long> posts,
         List<Long> downloads, List<Long> views, List<Point> revenue, List<Point> categories,

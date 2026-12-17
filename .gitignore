@@ -51,7 +51,6 @@ backend/.vscode/
 *.iws
 *.ipr
 
-# Recommender lab: dữ liệu xuất từ DB, cache Wikipedia, môi trường ảo
-recommender-lab/dataset/
-recommender-lab/.venv/
-recommender-lab/**/.ipynb_checkpoints/
+# Python (ai/)
+__pycache__/
+*.pyc

@@ -36,7 +36,7 @@ Các API ghi/quản lý dùng JWT Bearer. Response JSON bọc ApiResponse; file 
 | GET | /api/documents/stats | Thống kê tài liệu đã công bố và lượt tải |
 | POST | /api/documents | Multipart metadata JSON + file; trả DocumentSummary |
 | GET | /api/documents/{id} | Chi tiết; owner/admin có thêm status, reviewNote, version, canManage/canPreview |
-| GET | /api/documents/{id}/related?limit=6 | Public (limit 1–12); tài liệu đã công bố liên quan, không gồm chính nó. Điểm: cùng môn +5, cùng chủ đề +3, mỗi nhãn chung +2, cùng ngành +1; chỉ lấy điểm > 0, cùng điểm thì nhiều lượt tải hơn rồi mới hơn lên trước. Hiện ở cuối trang chi tiết |
+| POST | /api/documents/{id}/summary | "Tóm tắt ý chính": Pro hoặc admin (thường → 403); tài liệu đã công bố (admin: mọi trạng thái trừ đã xóa). Gửi file đang dùng sang server Python `ai/summarizer` (127.0.0.1:8090) và trả `{status: DONE\|SKIPPED, overview[3 câu], sections[{title, sentences}], reason, method, seconds}` (tài liệu ≥ 1.000 từ có thêm 4–8 phần). Không lưu database. Server chưa chạy → 503 |
 | POST | /api/documents/{id}/files/{fileId}/download | Tải tài liệu đã công bố và ghi lịch sử |
 | GET | /api/documents/{id}/files/{fileId}/preview | Owner/admin; file riêng tư phục vụ kiểm duyệt; không ghi lịch sử tải |
 | GET | /api/documents/{id}/files/{fileId}/preview-text | Owner/admin; trích văn bản PPTX/DOCX, liệt kê tệp trong ZIP, không ghi lượt tải |

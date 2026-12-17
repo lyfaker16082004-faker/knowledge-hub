@@ -41,7 +41,7 @@ import com.knowledge.app.repository.UserRepository;
 import com.knowledge.app.service.document.RecommendationService;
 
 /**
- * "Gợi ý cho bạn" theo nội dung (content-based filtering), cách làm đã chọn ở recommender-lab notebook 12–13.
+ * "Gợi ý cho bạn" theo nội dung (content-based filtering), cách làm đã chọn ở phần nghiên cứu recommender-lab (notebook 12–13, để ngoài project).
  *
  * <pre>
  * 1. Lịch sử: tài liệu người dùng đã xem / tải / lưu. Tải, lưu nặng hơn xem; tương tác càng cũ trọng số càng nhỏ.

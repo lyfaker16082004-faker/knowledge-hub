@@ -5,7 +5,7 @@
 -- Production (ddl-auto=validate): chạy file này một lần trước khi khởi động backend bản mới.
 --   mysql --default-character-set=utf8mb4 -u <user> -p knowledge_hub < docs/database/document-vectors.sql
 --
--- Bảng do recommender-lab/src/build_vectors.py ghi lại toàn bộ mỗi lần chạy; backend chỉ đọc.
+-- Bảng do ai/recommender/build_vectors.py ghi lại toàn bộ mỗi lần chạy; backend chỉ đọc.
 -- Phải khớp entity DocumentVector và câu CREATE TABLE trong build_vectors.py.
 -- =====================================================================
 

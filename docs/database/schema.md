@@ -145,7 +145,7 @@ Mọi bảng đều có thêm `id`, `created_at`, `updated_at`, `version`.
 | document_downloads | DocumentDownload | Lịch sử tải |
 | document_bookmarks | DocumentBookmark | Tài liệu đã lưu |
 | document_views | DocumentView | Lượt xem trang chi tiết tài liệu: `viewer_id` (khách để trống, dùng `visitor_hash`), `source` (vào từ đâu), `viewed_at`. Dữ liệu mẫu: `docs/database/seed-document-views.sql` |
-| document_vectors | DocumentVector | Vector TF-IDF của tài liệu cho mục “Gợi ý cho bạn”, do `recommender-lab/src/build_vectors.py` ghi lại toàn bộ (backend chỉ đọc). Production: `docs/database/document-vectors.sql` |
+| document_vectors | DocumentVector | Vector TF-IDF của tài liệu cho mục “Gợi ý cho bạn”, do `ai/recommender/build_vectors.py` ghi lại toàn bộ (backend chỉ đọc). Production: `docs/database/document-vectors.sql` |
 | user_interests | UserInterest | Chủ đề người dùng chọn là quan tâm (không bắt buộc), làm hồ sơ ban đầu cho “Gợi ý cho bạn” khi chưa có lịch sử. Production: `docs/database/user-interests.sql` |
 
 **Cộng đồng hỏi đáp**

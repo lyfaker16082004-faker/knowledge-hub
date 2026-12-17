@@ -35,7 +35,7 @@
 
 @media (max-width: 600px) {
 
-/* ---------- Thẻ tài liệu (thư viện, tài liệu liên quan, hồ sơ) ----------
+/* ---------- Thẻ tài liệu (thư viện, gợi ý, hồ sơ) ----------
    Dạng danh sách ngang: ảnh nhỏ bên trái, thông tin bên phải.
    Bỏ tiêu đề in trên ảnh (đã có tiêu đề bên cạnh) và các dòng phụ. */
 .document-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }

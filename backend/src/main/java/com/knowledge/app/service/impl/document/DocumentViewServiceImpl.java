@@ -41,7 +41,7 @@ public class DocumentViewServiceImpl implements DocumentViewService {
 
     /** Các nguồn vào trang hợp lệ. Giá trị khác được ghi là "direct". */
     private static final Set<String> SOURCES = Set.of(
-            "direct", "home", "library", "search", "related", "recommend", "bookmarks", "history", "profile", "manage");
+            "direct", "home", "library", "search", "recommend", "bookmarks", "history", "profile", "manage");
 
     private final DocumentViewRepository viewRepository;
     private final DocumentRepository documentRepository;

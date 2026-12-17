@@ -12,7 +12,7 @@ import jakarta.persistence.*;
  * - Người đã đăng nhập: lưu viewer_id.
  * - Khách: viewer_id để trống, lưu visitor_hash (mã băm của mã ngẫu nhiên trình duyệt tự tạo,
  *   không lưu IP hay thông tin cá nhân) để không đếm trùng khi tải lại trang.
- * - source: người xem vào trang từ đâu (related, library, search, home...), dùng để đo hiệu quả gợi ý.
+ * - source: người xem vào trang từ đâu (library, search, home...), dùng để đo hiệu quả gợi ý.
  */
 @Entity
 @Table(name = "document_views", indexes = {

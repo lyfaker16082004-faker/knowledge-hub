@@ -55,7 +55,7 @@ const viewSourceNames: Record<string, string> = {
   home: "Trang chủ",
   library: "Thư viện",
   search: "Tìm kiếm",
-  related: "Tài liệu liên quan",
+  related: "Tài liệu liên quan (mục cũ, đã bỏ)", // còn trong lượt xem cũ
   recommend: "Gợi ý cho bạn",
   bookmarks: "Đã lưu",
   history: "Lịch sử xem / tải",
