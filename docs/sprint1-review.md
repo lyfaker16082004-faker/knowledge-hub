@@ -1,5 +1,7 @@
 # Nghiệm thu Sprint 1
 
+> **Ghi chú (24/11/2026):** dự án đã chuyển sang kiểm thử thủ công và gỡ bỏ toàn bộ test tự động (JUnit, Playwright). Số liệu test bên dưới là kết quả tại thời điểm nghiệm thu sprint này.
+
 Project: Knowledge Hub. Ngày cập nhật: 05/11/2026.
 
 Nguồn AC: “Hoàn Thành xác định yêu cầu hệ thống.docx”. Tài liệu được dùng để đối chiếu yêu cầu; không sửa file DOCX gốc. Yêu cầu mới của người dùng về khu quản trị riêng, sidebar, chi tiết và xóa mềm cũng được triển khai. Bản đánh giá trước triển khai: sprint1-audit-before.md.
@@ -41,6 +43,8 @@ Feed ở Sprint 1 là danh sách đọc từ posts đã xuất bản; chưa có 
 Backend test: .\mvnw.cmd -Dmysql.it=true test. Frontend: npm.cmd run build; npm.cmd run test:e2e. E2E đọc admin khởi tạo từ config/initial-admin.json hoặc E2E_ADMIN_USERNAME/E2E_ADMIN_PASSWORD; nếu đã đổi mật khẩu cần đặt biến môi trường tương ứng. File khóa/ảnh/tài khoản local nằm backend/config và được Git bỏ qua.
 
 ## Toàn bộ User Story còn lại trong tài liệu
+
+Bảng này ghi nhận trạng thái tại thời điểm chốt Sprint 1. Sprint 2 đã được triển khai tiếp trên nhánh sprint-2; kết quả mới xem [Nghiệm thu Sprint 2](sprint2-review.md).
 
 | Story | Đánh giá | Đối chiếu với code hiện tại |
 |---|---|---|

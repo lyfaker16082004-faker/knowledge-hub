@@ -1,0 +1,41 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d D:\\code\\spring-boot-vscode\\frontend && npm run dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d D:\\code\\spring-boot-vscode\\backend && .\\mvnw.cmd spring-boot:run"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "backend-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d D:\\code\\spring-boot-vscode\\backend && .\\mvnw.cmd spring-boot:run -Dspring-boot.run.arguments=--server.port=8081"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "frontend-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d D:\\code\\spring-boot-vscode\\frontend && set VITE_PROXY_TARGET=http://localhost:8081&& npx vite --port 5175 --strictPort"
+      ],
+      "port": 5175
+    }
+  ]
+}
